@@ -50,6 +50,6 @@ export const STATUS_CHAMADO: Record<StatusChamado, { label: string; variant: Bad
 };
 export const PAPEIS = [
   { value: 'admin', label: 'Administrador' },
-  { value: 'repositor', label: 'Repositor' },
+  { value: 'repositor', label: 'Colaborador' },
   { value: 'cliente', label: 'Cliente' },
 ];

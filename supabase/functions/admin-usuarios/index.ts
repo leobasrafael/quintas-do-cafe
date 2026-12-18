@@ -12,6 +12,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const PAPEIS = ["admin", "repositor", "cliente"];
+const EMAIL_PRIMEIRO_ADMIN = "leobas.rafael@gmail.com";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -36,6 +37,8 @@ Deno.serve(async (req) => {
     if ((count ?? 0) > 0) return json({ error: "Já existe um administrador" }, 403);
     const { email, senha, nome } = body;
     if (!email || !senha || String(senha).length < 6) return json({ error: "Informe e-mail e senha (mín. 6 caracteres)" }, 400);
+    // Só o dono do app pode criar o primeiro administrador (evita que outra pessoa reivindique o acesso).
+    if (String(email).trim().toLowerCase() !== EMAIL_PRIMEIRO_ADMIN) return json({ error: "Este e-mail não pode criar o administrador" }, 403);
     const { data, error } = await admin.auth.admin.createUser({
       email, password: senha, email_confirm: true, user_metadata: { nome },
     });

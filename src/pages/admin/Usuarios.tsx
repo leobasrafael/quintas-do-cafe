@@ -40,11 +40,11 @@ export default function Usuarios() {
   }
 
   return (
-    <Page title="Usuários" subtitle="Quem pode acessar o app: administradores, repositores e clientes"
+    <Page title="Usuários" subtitle="Quem pode acessar o app: administradores, colaboradores e clientes"
       actions={<Button label="Novo usuário" iconLeft={<AddRegular />} onClick={() => setForm({ nome: '', email: '', telefone: '', senha: '', papel: 'repositor', cliente_id: null, ativo: true })} />}>
       <div className="row" style={{ marginBottom: 16 }}>
         <Pill label="Todos" active={filtro === 'todos'} onClick={() => setFiltro('todos')} />
-        {([['admin', 'Administradores'], ['repositor', 'Repositores'], ['cliente', 'Clientes']] as const).map(([v, l]) => <Pill key={v} label={l} active={filtro === v} onClick={() => setFiltro(v)} />)}
+        {([['admin', 'Administradores'], ['repositor', 'Colaboradores'], ['cliente', 'Clientes']] as const).map(([v, l]) => <Pill key={v} label={l} active={filtro === v} onClick={() => setFiltro(v)} />)}
       </div>
       <Table bordered loading={loading} keyField="id" hoverable
         onRowClick={(u: any) => setForm({ id: u.id, nome: u.nome, email: u.email || '', telefone: u.telefone || '', senha: '', papel: u.papel || 'repositor', cliente_id: u.cliente_id, ativo: u.ativo })}

@@ -109,7 +109,7 @@ export function Layout({ children }: { children: ReactNode }) {
           showNotifications={papel === 'admin'}
           notifications={notifications}
           onClearNotifications={limpar}
-          user={{ name: profile?.nome || profile?.email || '', company: papel === 'admin' ? 'Administrador' : papel === 'repositor' ? 'Repositor' : 'Cliente' }}
+          user={{ name: profile?.nome || profile?.email || '', company: papel === 'admin' ? 'Administrador' : papel === 'repositor' ? 'Colaborador' : 'Cliente' }}
           onLogout={sair}
           logoutLabel="Sair"
           bordered

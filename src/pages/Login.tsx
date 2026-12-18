@@ -6,13 +6,18 @@ import { Logo } from '../components/Logo';
 export default function Login() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  // O primeiro administrador é sempre este e-mail (também exigido pela função admin-usuarios).
+  const EMAIL_ADMIN = 'leobas.rafael@gmail.com';
   const [nome, setNome] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [semAdmin, setSemAdmin] = useState(false);
 
   useEffect(() => {
-    supabase.rpc('existe_admin').then(({ data }) => setSemAdmin(data === false));
+    supabase.rpc('existe_admin').then(({ data }) => {
+      setSemAdmin(data === false);
+      if (data === false) setEmail(EMAIL_ADMIN);
+    });
   }, []);
 
   async function entrar(e: FormEvent) {
@@ -53,7 +58,7 @@ export default function Login() {
                 <Alert variant="info" message="Primeiro acesso: este será o usuário administrador do app." />
               )}
               {semAdmin && <Input label="Seu nome" value={nome} onChange={(e) => setNome(e.target.value)} width="fill" />}
-              <Input label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} width="fill" autoComplete="username" />
+              <Input label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} width="fill" autoComplete="username" readOnly={semAdmin} />
               <Input label="Senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} width="fill"
                 autoComplete={semAdmin ? 'new-password' : 'current-password'} hint={semAdmin ? 'Mínimo de 6 caracteres' : undefined} />
               {erro && <Alert variant="error" message={erro} />}
