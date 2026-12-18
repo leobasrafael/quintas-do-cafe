@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:demo": "vite build --mode demo --base ./ --outDir dist-demo",
     "preview": "vite preview",
     "typecheck": "tsc -b"
   },

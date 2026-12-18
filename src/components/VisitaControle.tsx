@@ -9,7 +9,7 @@ import type { Visita } from '../lib/types';
 
 type VisitaAberta = Visita & { clientes: { nome: string } | null };
 
-/** Visita aberta (check-in sem check-out) do repositor logado. */
+/** Visita aberta (check-in sem check-out) do colaborador logado. */
 export function useVisitaAberta() {
   const { profile } = useAuth();
   const [visita, setVisita] = useState<VisitaAberta | null>(null);

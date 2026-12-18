@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Badge, Button, Drawer, IconButton, Input, Modal, Pill, SearchBar, Select, Switch, Table, Text } from '@simple-ds/react';
+import { Badge, Button, IconButton, Input, Modal, Pill, SearchBar, Select, Switch, Table, Text } from '@simple-ds/react';
+import { Painel } from '../../components/Painel';
 import { AddRegular, ArrowSwapRegular, EditRegular, HistoryRegular } from '@fluentui/react-icons';
 import { Page } from '../../components/Page';
 import { check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
+import { useNovo } from '../../lib/useNovo';
 import { dataHora, num, numStr, qtd, UNIDADES } from '../../lib/format';
 import type { Cliente, Insumo, Movimentacao, Unidade } from '../../lib/types';
 
@@ -24,6 +26,7 @@ export default function Insumos() {
   const [form, setForm] = useState<Form | null>(null);
   const [mov, setMov] = useState<Insumo | null>(null);
   const [hist, setHist] = useState<Insumo | null>(null);
+  useNovo(() => setForm({ ...vazio }));
 
   const linhas = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -86,7 +89,7 @@ export default function Insumos() {
       />
 
       {form && (
-        <Drawer isOpen onClose={() => setForm(null)} title={form.id ? 'Editar insumo' : 'Novo insumo'}
+        <Painel onClose={() => setForm(null)} title={form.id ? 'Editar insumo' : 'Novo insumo'}
           primaryLabel="Salvar" onPrimary={async () => { if (await acao(salvar, 'Insumo salvo')) { setForm(null); reload(); } }}
           secondaryLabel="Cancelar" onSecondary={() => setForm(null)}>
           <div className="stack">
@@ -99,7 +102,7 @@ export default function Insumos() {
             <Input type="textbox" label="Observações" value={form.observacoes} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} width="fill" />
             {form.id && <Switch label="Insumo ativo" checked={form.ativo} onChange={(v) => setForm({ ...form, ativo: v })} />}
           </div>
-        </Drawer>
+        </Painel>
       )}
 
       {mov && <Movimentar insumo={mov} clientes={data?.clientes || []} onClose={() => setMov(null)} onDone={() => { setMov(null); reload(); }} />}
@@ -154,7 +157,7 @@ function Historico({ insumo, onClose }: { insumo: Insumo; onClose: () => void })
   const { data, loading } = useData(async () =>
     check(await supabase.from('movimentacoes').select('*, clientes(nome), profiles:usuario_id(nome)').eq('insumo_id', insumo.id).order('created_at', { ascending: false }).limit(200)) as (Movimentacao & { clientes: { nome: string } | null; profiles: { nome: string } | null })[]);
   return (
-    <Drawer isOpen onClose={onClose} title={`Histórico: ${insumo.nome}`}>
+    <Painel onClose={onClose} title={`Histórico: ${insumo.nome}`}>
       {loading ? <div className="empty">Carregando…</div> : !data?.length ? <div className="empty">Nenhuma movimentação ainda.</div> : (
         <div>
           {data.map((m) => (
@@ -169,6 +172,6 @@ function Historico({ insumo, onClose }: { insumo: Insumo; onClose: () => void })
           ))}
         </div>
       )}
-    </Drawer>
+    </Painel>
   );
 }

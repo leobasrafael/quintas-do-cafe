@@ -1,12 +1,24 @@
 import { createClient } from '@supabase/supabase-js';
+import { criaDemo, perfilDemo } from '../demo';
 
 // Chave publicável (pública por design); a segurança fica nas políticas RLS do banco.
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://tqewmcenhvozwiperktw.supabase.co';
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_4q1UnwYgY8RnHuezOzPejQ_YY8CNcr4';
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true },
-});
+export const DEMO = import.meta.env.MODE === 'demo';
+
+export const supabase = DEMO
+  ? (() => {
+    const d = criaDemo(perfilDemo());
+    return createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: false, storage: d.storage, storageKey: 'sb-demo-auth-token' },
+      global: { fetch: d.fetch },
+      realtime: { params: { eventsPerSecond: 0 } },
+    });
+  })()
+  : createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true },
+  });
 
 /** Lança o erro do Supabase com mensagem legível. */
 export function check<T>(res: { data: T; error: { message: string } | null }): T {

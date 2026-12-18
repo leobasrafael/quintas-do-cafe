@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Card, Drawer, Input, Text } from '@simple-ds/react';
+import { Alert, Badge, Button, Card, Input, Text } from '@simple-ds/react';
+import { Painel } from '../../components/Painel';
 import { AlertUrgentRegular } from '@fluentui/react-icons';
 import { Empty, Loading, Page } from '../../components/Page';
 import { ItensEditor, type ItemEdit } from '../../components/ItensEditor';
 import { check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
 import { useAuth } from '../../lib/auth';
+import { useNovo } from '../../lib/useNovo';
 import { dataHora, num, numStr, qtd, STATUS_CHAMADO } from '../../lib/format';
 import type { Insumo } from '../../lib/types';
 
@@ -23,6 +25,7 @@ export default function ChamadosCliente() {
   const [novo, setNovo] = useState(false);
   const [descricao, setDescricao] = useState('');
   const [itens, setItens] = useState<ItemEdit[]>([]);
+  useNovo(() => abrir(), !!data);
 
   function abrir() {
     setDescricao('');
@@ -72,7 +75,7 @@ export default function ChamadosCliente() {
       )}
 
       {novo && data && (
-        <Drawer isOpen onClose={() => setNovo(false)} title="Abrir chamado de emergência"
+        <Painel onClose={() => setNovo(false)} title="Abrir chamado de emergência"
           primaryLabel="Enviar chamado" onPrimary={async () => { if (await acao(enviar, 'Chamado enviado! A equipe foi avisada.')) { setNovo(false); reload(); } }}
           secondaryLabel="Cancelar" onSecondary={() => setNovo(false)}>
           <div className="stack">
@@ -89,7 +92,7 @@ export default function ChamadosCliente() {
             <ItensEditor itens={itens} onChange={setItens} insumos={data.insumos} rotuloQtd="Qtde (opcional)" />
             <Input type="textbox" label="Descreva o problema (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} width="fill" />
           </div>
-        </Drawer>
+        </Painel>
       )}
     </Page>
   );

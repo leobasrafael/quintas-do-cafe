@@ -11,6 +11,7 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+// Perfis: admin, colaborador (nome interno "repositor") e cliente (vinculado a um cadastro de cliente).
 const PAPEIS = ["admin", "repositor", "cliente"];
 const EMAIL_PRIMEIRO_ADMIN = "leobas.rafael@gmail.com";
 

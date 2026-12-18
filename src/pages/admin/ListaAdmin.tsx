@@ -52,7 +52,7 @@ export default function ListaAdmin() {
 
   return (
     <Page title={l.titulo}
-      subtitle={<>{l.tipo === 'compra' ? 'Compra para o estoque' : 'Reposição'}{l.clientes ? ` · ${l.clientes.nome}` : ''} · {l.profiles?.nome ? `Repositor: ${l.profiles.nome}` : 'Não delegada'} · Previsão {fmtData(l.data_prevista)}</>}
+      subtitle={<>{l.tipo === 'compra' ? 'Compra para o estoque' : 'Reposição'}{l.clientes ? ` · ${l.clientes.nome}` : ''} · {l.profiles?.nome ? `Colaborador: ${l.profiles.nome}` : 'Não delegada'} · Previsão {fmtData(l.data_prevista)}</>}
       actions={<>
         <Button variant="link" label="Voltar" iconLeft={<ArrowLeftRegular />} onClick={() => nav('/listas')} />
         <Button variant="ghost" label="Duplicar" iconLeft={<CopyRegular />} onClick={duplicar} />
@@ -64,7 +64,7 @@ export default function ListaAdmin() {
           {l.concluida_em && <span className="muted small">· Concluída {dataHora(l.concluida_em)}</span>}
         </div>
         {l.observacoes && <Alert variant="neutral" message={l.observacoes} />}
-        {faltas.length > 0 && <Alert variant="error" message={`O repositor não encontrou ${faltas.length} item(ns): ${faltas.map((f) => f.insumos.nome).join(', ')}`} />}
+        {faltas.length > 0 && <Alert variant="error" message={`O colaborador não encontrou ${faltas.length} item(ns): ${faltas.map((f) => f.insumos.nome).join(', ')}`} />}
 
         <Card bordered>
           <Card.Header title="Itens" subtitle={`${itens.filter((i) => i.status === 'ok').length} de ${itens.length} conferidos`} />
@@ -130,7 +130,7 @@ export default function ListaAdmin() {
           }}
           secondaryLabel="Voltar" onSecondary={() => setConfirmar(null)}>
           <Text as="p" variant="bodyMd">
-            {confirmar === 'cancelar' ? 'O repositor deixa de ver esta lista. O estoque já movimentado continua registrado.' : 'A lista e seus itens serão apagados e o estoque movimentado por ela será desfeito.'}
+            {confirmar === 'cancelar' ? 'O colaborador deixa de ver esta lista. O estoque já movimentado continua registrado.' : 'A lista e seus itens serão apagados e o estoque movimentado por ela será desfeito.'}
           </Text>
         </Modal>
       )}

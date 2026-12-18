@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Drawer, Input, Pill, Select, Separator, Text } from '@simple-ds/react';
+import { Button, Input, Pill, Select, Separator, Text } from '@simple-ds/react';
+import { Painel } from './Painel';
 import { ItensEditor, type ItemEdit } from './ItensEditor';
 import { check, supabase } from '../lib/supabase';
 import { acao } from '../lib/useData';
@@ -72,7 +73,7 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, onC
   const temPadrao = !!f.cliente_id && padrao.some((p) => p.cliente_id === f.cliente_id);
 
   return (
-    <Drawer isOpen onClose={onClose} title={f.id ? 'Editar lista' : 'Nova lista'}
+    <Painel onClose={onClose} title={f.id ? 'Editar lista' : 'Nova lista'}
       primaryLabel="Salvar lista" onPrimary={async () => { let id = ''; if (await acao(async () => { id = await salvar(); }, 'Lista salva')) onSaved(id); }}
       secondaryLabel="Cancelar" onSecondary={onClose}>
       <div className="stack">
@@ -82,13 +83,13 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, onC
         </div>
         <Text as="p" variant="bodySm">
           {f.tipo === 'reposicao'
-            ? 'Itens marcados como OK pelo repositor saem do estoque e ficam registrados para o cliente.'
-            : 'Itens marcados como OK pelo repositor entram no estoque.'}
+            ? 'Itens marcados como OK pelo colaborador saem do estoque e ficam registrados para o cliente.'
+            : 'Itens marcados como OK pelo colaborador entram no estoque.'}
         </Text>
         <Input label="Título (opcional)" value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} width="fill" hint="Se vazio, usamos o tipo e o nome do cliente" />
         <Select trigger="input" label={f.tipo === 'compra' ? 'Cliente (opcional)' : 'Cliente'} width="fill" searchable options={clientes.map((c) => ({ label: c.nome, value: c.id }))}
           value={f.cliente_id} onChange={(v) => setF({ ...f, cliente_id: (v as string) || null })} />
-        <Select trigger="input" label="Repositor responsável" width="fill" searchable
+        <Select trigger="input" label="Colaborador responsável" width="fill" searchable
           options={repositores.map((r) => ({ label: r.nome || r.email || '', value: r.id }))}
           value={f.repositor_id} onChange={(v) => setF({ ...f, repositor_id: (v as string) || null })} />
         <Input label="Data prevista" type="date" value={f.data_prevista} onChange={(e) => setF({ ...f, data_prevista: e.target.value })} width="fill" />
@@ -99,8 +100,8 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, onC
         </div>
         <ItensEditor itens={f.itens} onChange={(itens) => setF({ ...f, itens })} insumos={insumos} />
         <Separator />
-        <Input type="textbox" label="Observações para o repositor" value={f.observacoes} onChange={(e) => setF({ ...f, observacoes: e.target.value })} width="fill" />
+        <Input type="textbox" label="Observações para o colaborador" value={f.observacoes} onChange={(e) => setF({ ...f, observacoes: e.target.value })} width="fill" />
       </div>
-    </Drawer>
+    </Painel>
   );
 }

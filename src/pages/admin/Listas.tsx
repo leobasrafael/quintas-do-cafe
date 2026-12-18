@@ -6,6 +6,7 @@ import { Page } from '../../components/Page';
 import { ListaForm, listaVazia } from '../../components/ListaForm';
 import { check, supabase } from '../../lib/supabase';
 import { useData } from '../../lib/useData';
+import { useNovo } from '../../lib/useNovo';
 import { carregaCadastros } from '../../lib/cadastros';
 import { data as fmtData, STATUS_LISTA } from '../../lib/format';
 import type { Lista, StatusLista } from '../../lib/types';
@@ -24,25 +25,26 @@ export default function Listas() {
   const [status, setStatus] = useState<StatusLista | 'abertas' | 'todas'>('abertas');
   const [repositor, setRepositor] = useState<string | null>(null);
   const [nova, setNova] = useState(false);
+  useNovo(() => setNova(true));
 
   const linhas = useMemo(() => (data?.listas || []).filter((l) =>
     (status === 'todas' || (status === 'abertas' ? ['pendente', 'em_andamento'].includes(l.status) : l.status === status)) &&
     (!repositor || l.repositor_id === repositor)), [data, status, repositor]);
 
   return (
-    <Page title="Listas" subtitle="Monte listas de reposição ou compra e delegue a um repositor"
+    <Page title="Listas" subtitle="Monte listas de reposição ou compra e delegue a um colaborador"
       actions={<Button label="Nova lista" iconLeft={<AddRegular />} onClick={() => setNova(true)} />}>
       <div className="row" style={{ marginBottom: 16 }}>
         {(['abertas', 'pendente', 'em_andamento', 'concluida', 'cancelada', 'todas'] as const).map((s) => (
           <Pill key={s} label={s === 'abertas' ? 'Abertas' : s === 'todas' ? 'Todas' : STATUS_LISTA[s].label} active={status === s} onClick={() => setStatus(s)} />
         ))}
-        <Select label="Repositor" options={(data?.cad.repositores || []).map((r) => ({ label: r.nome, value: r.id }))} value={repositor} onChange={(v) => setRepositor((v as string) || null)} />
+        <Select label="Colaborador" options={(data?.cad.repositores || []).map((r) => ({ label: r.nome, value: r.id }))} value={repositor} onChange={(v) => setRepositor((v as string) || null)} />
       </div>
       <Table bordered loading={loading} keyField="id" hoverable onRowClick={(r: any) => nav(`/listas/${r.id}`)}
         columns={[
           { key: 'titulo', title: 'Lista', render: (_, l: any) => (
             <div><div style={{ fontWeight: 600 }}>{l.titulo}</div><div className="muted small">{l.tipo === 'compra' ? 'Compra' : 'Reposição'}{l.clientes ? ` · ${l.clientes.nome}` : ''}</div></div>) },
-          { key: 'repositor', title: 'Repositor', render: (_, l: any) => l.profiles?.nome || <span className="muted">Não delegada</span> },
+          { key: 'repositor', title: 'Colaborador', render: (_, l: any) => l.profiles?.nome || <span className="muted">Não delegada</span> },
           { key: 'data_prevista', title: 'Previsão', render: (v) => fmtData(v as string) },
           { key: 'progresso', title: 'Itens', render: (_, l: any) => {
             const total = l.lista_itens.length, ok = l.lista_itens.filter((i: any) => i.status === 'ok').length, nf = l.lista_itens.filter((i: any) => i.status === 'nao_encontrado').length;

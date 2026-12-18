@@ -1,7 +1,7 @@
 # Quintas do Café — App de estoque e reposição (PWA)
 
 App instalável no celular para a operação da Quintas do Café: estoque de insumos, listas de reposição/compra
-delegadas a repositores, check-in/check-out com GPS nos clientes e chamados de emergência abertos pelos clientes.
+delegadas a colaboradores, check-in/check-out com GPS nos clientes e chamados de emergência.
 
 Construído com **[Simple-DS](https://github.com/leobasrafael/simple-ds)** (componentes React), Vite, React Router e Supabase.
 
@@ -9,9 +9,20 @@ Construído com **[Simple-DS](https://github.com/leobasrafael/simple-ds)** (comp
 
 | Papel | O que faz |
 |---|---|
-| **Administrador** | Cadastra insumos (kg, g, l, ml, un) e controla o estoque (entrada, saída, inventário, histórico); cadastra clientes com localização e insumos padrão; cria usuários; monta listas e delega a repositores; acompanha faltas, chamados e visitas em tempo real. |
-| **Repositor** | Recebe as listas, faz o checklist (OK / Não encontrei, ajusta quantidade entregue), avisa o que não encontrou, faz check-in e check-out no cliente com geolocalização, resolve chamados delegados. |
-| **Cliente** | Abre chamado de emergência de produtos faltantes e acompanha a resposta e as visitas recebidas. |
+| **Administrador** | Cadastra insumos (kg, g, l, ml, un) e controla o estoque (entrada, saída, inventário, histórico); cadastra clientes com localização e insumos padrão; cria usuários (inclusive outros administradores); registra chamados de emergência; monta listas e delega a colaboradores; acompanha faltas, chamados e visitas em tempo real. |
+| **Colaborador** | Recebe as listas, faz o checklist (OK / Não encontrei, ajusta quantidade entregue), avisa o que não encontrou, faz check-in e check-out no cliente com geolocalização, resolve chamados delegados. |
+
+Cada perfil abre numa tela inicial própria. Administradores, colaboradores e clientes ficam numa só tela, **Usuários**,
+com filtro por perfil; o cliente é um cadastro (endereço, localização, insumos padrão) com acesso ao app opcional.
+O admin também registra chamados em nome do cliente em **Chamados → Novo chamado**. No banco, o colaborador usa o papel interno `repositor`.
+
+No celular o menu é uma barra flutuante no rodapé com botão **+** de atalhos, e os formulários abrem em bottom sheet;
+no computador o menu fica no topo e os formulários abrem em painel lateral.
+
+## Demonstração
+
+`npm run build:demo` gera em `dist-demo/` o app com dados de exemplo em memória (sem Supabase), abrindo em
+`index.html#admin`, `#colaborador` ou `#cliente`. É o que alimenta o artefato de visualização por perfil.
 
 Regras de estoque: item marcado **OK** numa lista de **reposição** gera saída do estoque (registrada para o cliente);
 numa lista de **compra** gera entrada. Desfazer o item desfaz a movimentação.

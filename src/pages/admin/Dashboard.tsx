@@ -48,7 +48,7 @@ export default function Dashboard() {
         <StatCard width="fill" value={abertos} label="Chamados de emergência abertos" icon={<AlertUrgentRegular />} />
         <StatCard width="fill" value={data.baixos.length} label="Insumos no mínimo ou abaixo" icon={<BoxRegular />} />
         <StatCard width="fill" value={data.listasAbertas} label="Listas em aberto" icon={<ClipboardTaskListLtrRegular />} />
-        <StatCard width="fill" value={data.campo.length} label="Repositores em clientes agora" icon={<VehicleTruckProfileRegular />} />
+        <StatCard width="fill" value={data.campo.length} label="Colaboradores em clientes agora" icon={<VehicleTruckProfileRegular />} />
       </div>
       <div className="cards">
         <Card bordered>
@@ -76,7 +76,7 @@ export default function Dashboard() {
         <Card bordered>
           <Card.Header title="Em campo agora" />
           <Card.Body>
-            {!data.campo.length ? <Text as="p" variant="bodySm">Nenhum repositor com check-in aberto.</Text> : data.campo.map((v) => (
+            {!data.campo.length ? <Text as="p" variant="bodySm">Nenhum colaborador com check-in aberto.</Text> : data.campo.map((v) => (
               <div className="item-line" key={v.id}>
                 <div className="grow"><div className="nome">{v.profiles?.nome}</div><div className="muted small">{v.clientes?.nome} · há {duracao(v.checkin_em, null)}</div></div>
                 {v.checkin_no_local === false && <Badge size="sm" variant="alert" label="Fora do local" />}
