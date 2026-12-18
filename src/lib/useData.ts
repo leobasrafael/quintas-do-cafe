@@ -30,3 +30,11 @@ export async function acao(fn: () => Promise<unknown>, okMsg?: string) {
     return false;
   }
 }
+
+/** Agrupa chamadas seguidas (ex.: eventos em tempo real) em uma só. */
+export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms = 600) {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const f = (...a: A) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  f.cancel = () => clearTimeout(t);
+  return f;
+}

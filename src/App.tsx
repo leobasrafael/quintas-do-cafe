@@ -21,11 +21,24 @@ import { Logo } from './components/Logo';
 import NovaSenha from './pages/NovaSenha';
 
 export default function App() {
-  const { session, profile, loading, sair, recuperacao } = useAuth();
+  const { session, profile, loading, sair, recuperacao, semConexao, refresh } = useAuth();
 
   if (loading) return <div className="center-screen"><Spinner size="lg" /></div>;
   if (!session) return <Login />;
   if (recuperacao) return <NovaSenha />;
+  if (semConexao) {
+    return (
+      <div className="center-screen">
+        <div className="login-box stack">
+          <Logo />
+          <Text as="h1" variant="titleMd">Sem conexão</Text>
+          <Text as="p" variant="bodyMd">Não conseguimos falar com o servidor. Confira a internet e tente de novo.</Text>
+          <Button label="Tentar de novo" onClick={() => { refresh(); }} />
+          <Button label="Sair" variant="ghost" onClick={sair} />
+        </div>
+      </div>
+    );
+  }
   if (!profile?.ativo || !profile.papel) {
     return (
       <div className="center-screen">

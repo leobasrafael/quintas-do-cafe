@@ -4,7 +4,7 @@ import { Alert, Badge, Card, Text } from '@simple-ds/react';
 import { Empty, Loading, Page } from '../../components/Page';
 import { useVisitaAberta } from '../../components/VisitaControle';
 import { check, supabase } from '../../lib/supabase';
-import { useData } from '../../lib/useData';
+import { debounce, useData } from '../../lib/useData';
 import { useAuth } from '../../lib/auth';
 import { data as fmtData, dataHora, STATUS_LISTA } from '../../lib/format';
 import type { Lista } from '../../lib/types';
@@ -20,11 +20,12 @@ export default function MinhasListas() {
     .in('status', ['pendente', 'em_andamento', 'concluida']).order('data_prevista', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).limit(60)) as Linha[]);
 
   useEffect(() => {
+    const r = debounce(() => reload());
     const canal = supabase.channel('minhas-listas')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'listas', filter: `repositor_id=eq.${profile!.id}` }, () => reload())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'listas', filter: `repositor_id=eq.${profile!.id}` }, r)
       .subscribe();
-    return () => { supabase.removeChannel(canal); };
-  }, [reload, profile]);
+    return () => { r.cancel(); supabase.removeChannel(canal); };
+  }, [reload, profile?.id]);
 
   const abertas = (data || []).filter((l) => l.status !== 'concluida');
   const concluidas = (data || []).filter((l) => l.status === 'concluida').slice(0, 10);

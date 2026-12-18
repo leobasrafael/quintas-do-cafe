@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Header, Toaster } from '@simple-ds/react';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
+import { debounce } from '../lib/useData';
 import { dataHora } from '../lib/format';
 import { LogoMark } from './Logo';
 import { useIsMobile } from '../lib/useIsMobile';
@@ -54,11 +55,12 @@ function useNotificacoesAdmin(ativo: boolean) {
       setItens(n);
     }
     carrega();
+    const r = debounce(carrega);
     const canal = supabase.channel('admin-notif')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chamados' }, carrega)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lista_itens' }, carrega)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chamados' }, r)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lista_itens' }, r)
       .subscribe();
-    return () => { vivo = false; supabase.removeChannel(canal); };
+    return () => { vivo = false; r.cancel(); supabase.removeChannel(canal); };
   }, [ativo]);
 
   return {

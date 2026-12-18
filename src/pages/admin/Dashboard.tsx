@@ -4,7 +4,7 @@ import { Badge, Button, Card, StatCard, Text } from '@simple-ds/react';
 import { AlertUrgentRegular, BoxRegular, ClipboardTaskListLtrRegular, VehicleTruckProfileRegular } from '@fluentui/react-icons';
 import { Loading, Page } from '../../components/Page';
 import { check, supabase } from '../../lib/supabase';
-import { useData } from '../../lib/useData';
+import { debounce, useData } from '../../lib/useData';
 import { dataHora, duracao, qtd, STATUS_CHAMADO } from '../../lib/format';
 import type { Insumo } from '../../lib/types';
 
@@ -30,12 +30,13 @@ export default function Dashboard() {
   });
 
   useEffect(() => {
+    const r = debounce(() => reload());
     const canal = supabase.channel('dash')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chamados' }, () => reload())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'visitas' }, () => reload())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lista_itens' }, () => reload())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chamados' }, r)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'visitas' }, r)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lista_itens' }, r)
       .subscribe();
-    return () => { supabase.removeChannel(canal); };
+    return () => { r.cancel(); supabase.removeChannel(canal); };
   }, [reload]);
 
   if (loading && !data) return <Loading />;
