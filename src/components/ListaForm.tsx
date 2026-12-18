@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Drawer, Input, Pill, Select, Separator, Text } from '@simple-ds/react';
+import { Button, Input, Pill, Select, Separator, Text } from '@simple-ds/react';
+import { Painel } from './Painel';
 import { ItensEditor, type ItemEdit } from './ItensEditor';
 import { check, supabase } from '../lib/supabase';
 import { acao } from '../lib/useData';
@@ -72,7 +73,7 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, onC
   const temPadrao = !!f.cliente_id && padrao.some((p) => p.cliente_id === f.cliente_id);
 
   return (
-    <Drawer isOpen onClose={onClose} title={f.id ? 'Editar lista' : 'Nova lista'}
+    <Painel onClose={onClose} title={f.id ? 'Editar lista' : 'Nova lista'}
       primaryLabel="Salvar lista" onPrimary={async () => { let id = ''; if (await acao(async () => { id = await salvar(); }, 'Lista salva')) onSaved(id); }}
       secondaryLabel="Cancelar" onSecondary={onClose}>
       <div className="stack">
@@ -101,6 +102,6 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, onC
         <Separator />
         <Input type="textbox" label="Observações para o colaborador" value={f.observacoes} onChange={(e) => setF({ ...f, observacoes: e.target.value })} width="fill" />
       </div>
-    </Drawer>
+    </Painel>
   );
 }

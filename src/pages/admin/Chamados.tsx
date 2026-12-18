@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Drawer, Input, Pill, Select, Table, Text } from '@simple-ds/react';
+import { Badge, Button, Input, Pill, Select, Table, Text } from '@simple-ds/react';
+import { Painel } from '../../components/Painel';
 import { Page } from '../../components/Page';
 import { ItensEditor, type ItemEdit } from '../../components/ItensEditor';
 import { AddRegular } from '@fluentui/react-icons';
@@ -8,6 +9,7 @@ import { ListaForm, type ListaFormData } from '../../components/ListaForm';
 import { check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
 import { carregaCadastros } from '../../lib/cadastros';
+import { useNovo } from '../../lib/useNovo';
 import { dataHora, num, numStr, qtd, STATUS_CHAMADO } from '../../lib/format';
 import type { Chamado, ChamadoItem, StatusChamado } from '../../lib/types';
 
@@ -26,6 +28,7 @@ export default function ChamadosAdmin() {
   const [sel, setSel] = useState<Linha | null>(null);
   const [lista, setLista] = useState<ListaFormData | null>(null);
   const [novo, setNovo] = useState(false);
+  useNovo(() => setNovo(true));
 
   const linhas = useMemo(() => (data?.chamados || []).filter((c) =>
     filtro === 'todos' || (filtro === 'abertos' ? ['aberto', 'em_atendimento'].includes(c.status) : c.status === filtro)), [data, filtro]);
@@ -85,7 +88,7 @@ function DetalheChamado({ c, cad, onClose, onSalvar, onCriarLista }: {
   const [resposta, setResposta] = useState(c.resposta || '');
   const ins = (id: string | null) => cad.insumos.find((i) => i.id === id);
   return (
-    <Drawer isOpen onClose={onClose} title={`Chamado: ${c.clientes?.nome ?? ''}`}
+    <Painel onClose={onClose} title={`Chamado: ${c.clientes?.nome ?? ''}`}
       headerBadgeLabel={STATUS_CHAMADO[c.status].label} headerBadgeVariant={STATUS_CHAMADO[c.status].variant as any}
       primaryLabel={c.status === 'resolvido' ? 'Salvar' : 'Marcar como resolvido'}
       onPrimary={() => onSalvar({ repositor_id: repositor, resposta: resposta || null, status: 'resolvido' })}
@@ -108,7 +111,7 @@ function DetalheChamado({ c, cad, onClose, onSalvar, onCriarLista }: {
         <Input type="textbox" label="Resposta ao cliente" value={resposta} onChange={(e) => setResposta(e.target.value)} width="fill" hint="O cliente vê esta mensagem no app" />
         {c.status !== 'cancelado' && c.status !== 'resolvido' && <Button variant="link" label="Cancelar chamado" onClick={() => onSalvar({ status: 'cancelado', resposta: resposta || null })} />}
       </div>
-    </Drawer>
+    </Painel>
   );
 }
 
@@ -128,7 +131,7 @@ function NovoChamado({ cad, onClose, onDone }: { cad: Awaited<ReturnType<typeof 
     if (repositor) check(await supabase.from('chamados').update({ repositor_id: repositor, status: 'em_atendimento' }).eq('id', ch.id));
   }
   return (
-    <Drawer isOpen onClose={onClose} title="Novo chamado de emergência"
+    <Painel onClose={onClose} title="Novo chamado de emergência"
       primaryLabel="Abrir chamado" onPrimary={async () => { if (await acao(salvar, 'Chamado aberto')) onDone(); }}
       secondaryLabel="Cancelar" onSecondary={onClose}>
       <div className="stack">
@@ -140,6 +143,6 @@ function NovoChamado({ cad, onClose, onDone }: { cad: Awaited<ReturnType<typeof 
         <Select trigger="input" label="Colaborador responsável (opcional)" width="fill" searchable options={cad.repositores.map((r) => ({ label: r.nome, value: r.id }))}
           value={repositor} onChange={(v) => setRepositor((v as string) || null)} />
       </div>
-    </Drawer>
+    </Painel>
   );
 }

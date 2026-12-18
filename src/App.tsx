@@ -5,7 +5,6 @@ import { Layout } from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/admin/Dashboard';
 import Insumos from './pages/admin/Insumos';
-import Clientes from './pages/admin/Clientes';
 import Usuarios from './pages/admin/Usuarios';
 import Listas from './pages/admin/Listas';
 import ListaAdmin from './pages/admin/ListaAdmin';
@@ -46,7 +45,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/insumos" element={<Insumos />} />
-          <Route path="/clientes" element={<Clientes />} />
+          <Route path="/clientes" element={<Navigate to="/usuarios?perfil=cliente" replace />} />
           <Route path="/usuarios" element={<Usuarios />} />
           <Route path="/listas" element={<Listas />} />
           <Route path="/listas/:id" element={<ListaAdmin />} />

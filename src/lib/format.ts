@@ -52,5 +52,6 @@ export const STATUS_CHAMADO: Record<StatusChamado, { label: string; variant: Bad
 export const PAPEIS = [
   { value: 'admin', label: 'Administrador' },
   { value: 'repositor', label: 'Colaborador' },
+  { value: 'cliente', label: 'Cliente' },
 ];
-export const nomePapel = (p: string | null) => (p === 'admin' ? 'Administrador' : p === 'repositor' ? 'Colaborador' : p === 'cliente' ? 'Cliente (desativado)' : 'Sem papel');
+export const nomePapel = (p: string | null) => (p === 'admin' ? 'Administrador' : p === 'repositor' ? 'Colaborador' : p === 'cliente' ? 'Cliente' : 'Sem papel');

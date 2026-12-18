@@ -6,6 +6,7 @@ import { Page } from '../../components/Page';
 import { ListaForm, listaVazia } from '../../components/ListaForm';
 import { check, supabase } from '../../lib/supabase';
 import { useData } from '../../lib/useData';
+import { useNovo } from '../../lib/useNovo';
 import { carregaCadastros } from '../../lib/cadastros';
 import { data as fmtData, STATUS_LISTA } from '../../lib/format';
 import type { Lista, StatusLista } from '../../lib/types';
@@ -24,6 +25,7 @@ export default function Listas() {
   const [status, setStatus] = useState<StatusLista | 'abertas' | 'todas'>('abertas');
   const [repositor, setRepositor] = useState<string | null>(null);
   const [nova, setNova] = useState(false);
+  useNovo(() => setNova(true));
 
   const linhas = useMemo(() => (data?.listas || []).filter((l) =>
     (status === 'todas' || (status === 'abertas' ? ['pendente', 'em_andamento'].includes(l.status) : l.status === status)) &&

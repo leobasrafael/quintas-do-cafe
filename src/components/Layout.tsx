@@ -5,12 +5,16 @@ import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { dataHora } from '../lib/format';
 import { LogoMark } from './Logo';
+import { useIsMobile } from '../lib/useIsMobile';
+import {
+  AddRegular, AlertUrgentFilled, AlertUrgentRegular, BoxFilled, BoxRegular, ClipboardTaskListLtrFilled, ClipboardTaskListLtrRegular,
+  HistoryFilled, HistoryRegular, HomeFilled, HomeRegular, LocationFilled, LocationRegular, PersonAddRegular,
+} from '@fluentui/react-icons';
 
 const NAV = {
   admin: [
     { label: 'Painel', href: '/' },
     { label: 'Estoque', href: '/insumos' },
-    { label: 'Clientes', href: '/clientes' },
     { label: 'Listas', href: '/listas' },
     { label: 'Chamados', href: '/chamados' },
     { label: 'Visitas', href: '/visitas' },
@@ -32,7 +36,7 @@ interface Notif { id: string; title: string; description?: string; time: string;
 
 function useNotificacoesAdmin(ativo: boolean) {
   const [itens, setItens] = useState<Notif[]>([]);
-  const [lidas, setLidas] = useState<string[]>(() => JSON.parse(localStorage.getItem('notif-lidas') || '[]'));
+  const [lidas, setLidas] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('notif-lidas') || '[]'); } catch { return []; } });
 
   useEffect(() => {
     if (!ativo) return;
@@ -61,7 +65,7 @@ function useNotificacoesAdmin(ativo: boolean) {
     notifications: itens.map((i) => ({ ...i, read: lidas.includes(i.id) })),
     limpar: () => {
       const ids = itens.map((i) => i.id);
-      localStorage.setItem('notif-lidas', JSON.stringify(ids));
+      try { localStorage.setItem('notif-lidas', JSON.stringify(ids)); } catch { /* sem armazenamento */ }
       setLidas(ids);
     },
   };
@@ -71,10 +75,12 @@ export function Layout({ children }: { children: ReactNode }) {
   const { profile, sair } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const mobile = useIsMobile();
   const ref = useRef<HTMLDivElement>(null);
   const papel = profile?.papel ?? 'cliente';
   const nav = NAV[papel];
   const { notifications, limpar } = useNotificacoesAdmin(papel === 'admin');
+  const [quick, setQuick] = useState(false);
 
   // Navegação sem recarregar a página nos links do Header
   useEffect(() => {
@@ -92,8 +98,13 @@ export function Layout({ children }: { children: ReactNode }) {
     return () => el.removeEventListener('click', onClick);
   }, [navigate]);
 
-  const ativo = [...nav].sort((a, b) => b.href.length - a.href.length)
-    .find((n) => (n.href === '/' ? pathname === '/' : pathname.startsWith(n.href)))?.label;
+  useEffect(() => { setQuick(false); }, [pathname]);
+
+  const ativoHref = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const ativo = [...nav].sort((a, b) => b.href.length - a.href.length).find((n) => ativoHref(n.href))?.label;
+  const barra = BARRA[papel];
+  const extras = nav.filter((n) => !barra.some((b) => b.href === n.href));
+  const acoes = ACOES[papel];
 
   return (
     <>
@@ -102,21 +113,96 @@ export function Layout({ children }: { children: ReactNode }) {
           logo={<LogoMark />}
           logoHref="/"
           logoLabel="Quintas do Café"
-          navItems={nav}
+          navItems={mobile ? [] : nav}
           activeNav={ativo}
-          showNavButton
+          showNavButton={false}
           showFAQs={false}
           showNotifications={papel === 'admin'}
           notifications={notifications}
           onClearNotifications={limpar}
           user={{ name: profile?.nome || profile?.email || '', company: papel === 'admin' ? 'Administrador' : papel === 'repositor' ? 'Colaborador' : 'Cliente' }}
+          profileMenuItems={mobile ? extras.map((n) => ({ label: n.label, onClick: () => navigate(n.href) })) : []}
           onLogout={sair}
           logoutLabel="Sair"
           bordered
         />
       </div>
-      <main className="app-main">{children}</main>
+      <main className={`app-main${mobile ? ' com-barra' : ''}`}>{children}</main>
+
+      {mobile && (
+        <>
+          {quick && <div className="quick-overlay" onClick={() => setQuick(false)} />}
+          <div className={`quick-menu${quick ? ' open' : ''}`} role="menu" aria-hidden={!quick}>
+            {acoes.map((a) => (
+              <button key={a.label} className="quick-menu-item" role="menuitem" tabIndex={quick ? 0 : -1} onClick={() => { setQuick(false); navigate(a.href); }}>
+                <span className="quick-menu-icon">{a.icon}</span>
+                <span>{a.label}</span>
+              </button>
+            ))}
+          </div>
+          <nav className="bottom-nav" aria-label="Menu principal">
+            <div className="bottom-nav-left">
+              {barra.slice(0, 1).map((b) => <ItemBarra key={b.href} item={b} ativo={ativoHref(b.href)} onClick={() => navigate(b.href)} />)}
+            </div>
+            <div className="bottom-nav-middle">
+              {barra.slice(1).map((b) => <ItemBarra key={b.href} item={b} ativo={ativoHref(b.href)} onClick={() => navigate(b.href)} />)}
+            </div>
+            {acoes.length > 0 && (
+              <div className="bottom-nav-add-slot">
+                <button className={`bottom-nav-add${quick ? ' open' : ''}`} aria-label="Novo" aria-expanded={quick} onClick={() => setQuick((q) => !q)}>
+                  <AddRegular />
+                </button>
+              </div>
+            )}
+          </nav>
+        </>
+      )}
       <Toaster />
     </>
   );
 }
+
+interface ItemNav { label: string; href: string; icon: ReactNode; iconAtivo: ReactNode }
+
+function ItemBarra({ item, ativo, onClick }: { item: ItemNav; ativo: boolean; onClick: () => void }) {
+  return (
+    <button className={`bottom-nav-item${ativo ? ' active' : ''}`} aria-label={item.label} aria-current={ativo ? 'page' : undefined} onClick={onClick}>
+      <span className="bottom-nav-indicator">{ativo ? item.iconAtivo : item.icon}</span>
+      <span>{item.label}</span>
+    </button>
+  );
+}
+
+const BARRA: Record<'admin' | 'repositor' | 'cliente', ItemNav[]> = {
+  admin: [
+    { label: 'Painel', href: '/', icon: <HomeRegular />, iconAtivo: <HomeFilled /> },
+    { label: 'Estoque', href: '/insumos', icon: <BoxRegular />, iconAtivo: <BoxFilled /> },
+    { label: 'Listas', href: '/listas', icon: <ClipboardTaskListLtrRegular />, iconAtivo: <ClipboardTaskListLtrFilled /> },
+    { label: 'Chamados', href: '/chamados', icon: <AlertUrgentRegular />, iconAtivo: <AlertUrgentFilled /> },
+  ],
+  repositor: [
+    { label: 'Listas', href: '/', icon: <ClipboardTaskListLtrRegular />, iconAtivo: <ClipboardTaskListLtrFilled /> },
+    { label: 'Check-in', href: '/checkin', icon: <LocationRegular />, iconAtivo: <LocationFilled /> },
+    { label: 'Chamados', href: '/meus-chamados', icon: <AlertUrgentRegular />, iconAtivo: <AlertUrgentFilled /> },
+    { label: 'Visitas', href: '/minhas-visitas', icon: <HistoryRegular />, iconAtivo: <HistoryFilled /> },
+  ],
+  cliente: [
+    { label: 'Chamados', href: '/', icon: <AlertUrgentRegular />, iconAtivo: <AlertUrgentFilled /> },
+    { label: 'Visitas', href: '/visitas-recebidas', icon: <HistoryRegular />, iconAtivo: <HistoryFilled /> },
+  ],
+};
+
+const ACOES: Record<'admin' | 'repositor' | 'cliente', { label: string; href: string; icon: ReactNode }[]> = {
+  admin: [
+    { label: 'Nova lista', href: '/listas?novo=1', icon: <ClipboardTaskListLtrRegular /> },
+    { label: 'Novo chamado', href: '/chamados?novo=1', icon: <AlertUrgentRegular /> },
+    { label: 'Novo insumo', href: '/insumos?novo=1', icon: <BoxRegular /> },
+    { label: 'Novo usuário ou cliente', href: '/usuarios?novo=repositor', icon: <PersonAddRegular /> },
+  ],
+  repositor: [
+    { label: 'Fazer check-in', href: '/checkin', icon: <LocationRegular /> },
+  ],
+  cliente: [
+    { label: 'Abrir chamado', href: '/?novo=1', icon: <AlertUrgentRegular /> },
+  ],
+};

@@ -6,3 +6,4 @@ dev-dist
 .vercel
 *.log
 *.tsbuildinfo
+dist-demo
