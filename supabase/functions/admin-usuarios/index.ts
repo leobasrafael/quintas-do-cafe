@@ -11,7 +11,8 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const PAPEIS = ["admin", "repositor", "cliente"];
+// Tipos de usuário: admin e colaborador (nome interno "repositor").
+const PAPEIS = ["admin", "repositor"];
 const EMAIL_PRIMEIRO_ADMIN = "leobas.rafael@gmail.com";
 
 Deno.serve(async (req) => {

@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, Drawer, Input, Pill, Select, Table, Text } from '@simple-ds/react';
 import { Page } from '../../components/Page';
+import { ItensEditor, type ItemEdit } from '../../components/ItensEditor';
+import { AddRegular } from '@fluentui/react-icons';
 import { ListaForm, type ListaFormData } from '../../components/ListaForm';
 import { check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
 import { carregaCadastros } from '../../lib/cadastros';
-import { dataHora, numStr, qtd, STATUS_CHAMADO } from '../../lib/format';
+import { dataHora, num, numStr, qtd, STATUS_CHAMADO } from '../../lib/format';
 import type { Chamado, ChamadoItem, StatusChamado } from '../../lib/types';
 
 type Linha = Chamado & { clientes: { nome: string } | null; profiles: { nome: string } | null; chamado_itens: ChamadoItem[] };
@@ -23,6 +25,7 @@ export default function ChamadosAdmin() {
   const [filtro, setFiltro] = useState<'abertos' | StatusChamado | 'todos'>('abertos');
   const [sel, setSel] = useState<Linha | null>(null);
   const [lista, setLista] = useState<ListaFormData | null>(null);
+  const [novo, setNovo] = useState(false);
 
   const linhas = useMemo(() => (data?.chamados || []).filter((c) =>
     filtro === 'todos' || (filtro === 'abertos' ? ['aberto', 'em_atendimento'].includes(c.status) : c.status === filtro)), [data, filtro]);
@@ -45,7 +48,8 @@ export default function ChamadosAdmin() {
   }
 
   return (
-    <Page title="Chamados de emergência" subtitle="Pedidos urgentes abertos pelos clientes">
+    <Page title="Chamados de emergência" subtitle="Pedidos urgentes de produtos faltando nos clientes"
+      actions={<Button label="Novo chamado" iconLeft={<AddRegular />} onClick={() => setNovo(true)} />}>
       <div className="row" style={{ marginBottom: 16 }}>
         {(['abertos', 'aberto', 'em_atendimento', 'resolvido', 'cancelado', 'todos'] as const).map((s) => (
           <Pill key={s} label={s === 'abertos' ? 'Em aberto' : s === 'todos' ? 'Todos' : STATUS_CHAMADO[s].label} active={filtro === s} onClick={() => setFiltro(s)} />
@@ -56,12 +60,13 @@ export default function ChamadosAdmin() {
           { key: 'cliente', title: 'Cliente', render: (_, c: any) => <div><div style={{ fontWeight: 600 }}>{c.clientes?.nome}</div><div className="muted small">{dataHora(c.created_at)}</div></div> },
           { key: 'itens', title: 'Pedido', render: (_, c: any) => (
             <div className="small">{c.chamado_itens.map((i: ChamadoItem) => { const ins = insumo(i.insumo_id); return `${ins?.nome ?? i.descricao ?? 'Item'}${i.quantidade ? ' (' + qtd(i.quantidade, ins?.unidade) + ')' : ''}`; }).join(', ') || c.descricao || '—'}</div>) },
-          { key: 'repositor', title: 'Repositor', render: (_, c: any) => c.profiles?.nome || <span className="muted">—</span> },
+          { key: 'repositor', title: 'Colaborador', render: (_, c: any) => c.profiles?.nome || <span className="muted">—</span> },
           { key: 'status', title: 'Status', render: (v) => <Badge size="sm" variant={STATUS_CHAMADO[v as StatusChamado].variant} label={STATUS_CHAMADO[v as StatusChamado].label} /> },
         ]}
         rows={linhas as any}
       />
       {sel && data && <DetalheChamado c={sel} cad={data.cad} onClose={() => setSel(null)} onSalvar={salvar} onCriarLista={() => { criarLista(sel); }} />}
+      {novo && data && <NovoChamado cad={data.cad} onClose={() => setNovo(false)} onDone={() => { setNovo(false); reload(); }} />}
       {lista && data && (
         <ListaForm inicial={lista} {...data.cad} onClose={() => setLista(null)}
           onSaved={async (id) => {
@@ -98,10 +103,42 @@ function DetalheChamado({ c, cad, onClose, onSalvar, onCriarLista }: {
             </div>
           ))}
         </div>
-        <Select trigger="input" label="Repositor responsável" width="fill" searchable options={cad.repositores.map((r) => ({ label: r.nome, value: r.id }))}
+        <Select trigger="input" label="Colaborador responsável" width="fill" searchable options={cad.repositores.map((r) => ({ label: r.nome, value: r.id }))}
           value={repositor} onChange={(v) => setRepositor((v as string) || null)} />
         <Input type="textbox" label="Resposta ao cliente" value={resposta} onChange={(e) => setResposta(e.target.value)} width="fill" hint="O cliente vê esta mensagem no app" />
         {c.status !== 'cancelado' && c.status !== 'resolvido' && <Button variant="link" label="Cancelar chamado" onClick={() => onSalvar({ status: 'cancelado', resposta: resposta || null })} />}
+      </div>
+    </Drawer>
+  );
+}
+
+function NovoChamado({ cad, onClose, onDone }: { cad: Awaited<ReturnType<typeof carregaCadastros>>; onClose: () => void; onDone: () => void }) {
+  const [cliente, setCliente] = useState<string | null>(null);
+  const [repositor, setRepositor] = useState<string | null>(null);
+  const [itens, setItens] = useState<ItemEdit[]>([{ insumo_id: null, quantidade: '' }]);
+  const [descricao, setDescricao] = useState('');
+  async function salvar() {
+    if (!cliente) throw new Error('Selecione o cliente');
+    const lista = itens.filter((i) => i.insumo_id);
+    if (!lista.length && !descricao.trim()) throw new Error('Diga o que está faltando');
+    const ch = check(await supabase.rpc('abrir_chamado', {
+      p_descricao: descricao.trim() || null, p_cliente_id: cliente,
+      p_itens: lista.map((i) => ({ insumo_id: i.insumo_id, quantidade: num(i.quantidade) > 0 ? num(i.quantidade) : null })),
+    })) as Chamado;
+    if (repositor) check(await supabase.from('chamados').update({ repositor_id: repositor, status: 'em_atendimento' }).eq('id', ch.id));
+  }
+  return (
+    <Drawer isOpen onClose={onClose} title="Novo chamado de emergência"
+      primaryLabel="Abrir chamado" onPrimary={async () => { if (await acao(salvar, 'Chamado aberto')) onDone(); }}
+      secondaryLabel="Cancelar" onSecondary={onClose}>
+      <div className="stack">
+        <Select trigger="input" label="Cliente" width="fill" searchable options={cad.clientes.filter((c) => c.ativo).map((c) => ({ label: c.nome, value: c.id }))}
+          value={cliente} onChange={(v) => setCliente((v as string) || null)} />
+        <Text as="p" variant="bodySm">Produtos que estão faltando:</Text>
+        <ItensEditor itens={itens} onChange={setItens} insumos={cad.insumos} rotuloQtd="Qtde (opcional)" />
+        <Input type="textbox" label="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} width="fill" />
+        <Select trigger="input" label="Colaborador responsável (opcional)" width="fill" searchable options={cad.repositores.map((r) => ({ label: r.nome, value: r.id }))}
+          value={repositor} onChange={(v) => setRepositor((v as string) || null)} />
       </div>
     </Drawer>
   );

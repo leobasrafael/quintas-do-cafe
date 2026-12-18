@@ -48,8 +48,9 @@ export const STATUS_CHAMADO: Record<StatusChamado, { label: string; variant: Bad
   resolvido: { label: 'Resolvido', variant: 'success' },
   cancelado: { label: 'Cancelado', variant: 'neutral' },
 };
+// Tipos de usuário disponíveis no cadastro. ('repositor' é o nome interno do Colaborador.)
 export const PAPEIS = [
   { value: 'admin', label: 'Administrador' },
   { value: 'repositor', label: 'Colaborador' },
-  { value: 'cliente', label: 'Cliente' },
 ];
+export const nomePapel = (p: string | null) => (p === 'admin' ? 'Administrador' : p === 'repositor' ? 'Colaborador' : p === 'cliente' ? 'Cliente (desativado)' : 'Sem papel');

@@ -4,7 +4,7 @@ import { AddRegular } from '@fluentui/react-icons';
 import { Page } from '../../components/Page';
 import { adminUsuarios, check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
-import { PAPEIS } from '../../lib/format';
+import { nomePapel, PAPEIS } from '../../lib/format';
 import { useAuth } from '../../lib/auth';
 import type { Cliente, Papel, Profile } from '../../lib/types';
 
@@ -29,7 +29,6 @@ export default function Usuarios() {
   async function salvar() {
     if (!form) return;
     if (!form.nome.trim() || !form.email.trim()) throw new Error('Informe nome e e-mail');
-    if (form.papel === 'cliente' && !form.cliente_id) throw new Error('Selecione o cliente deste usuário');
     if (form.id) {
       await adminUsuarios({ acao: 'atualizar', id: form.id, nome: form.nome.trim(), email: form.email.trim(), telefone: form.telefone.trim(),
         papel: form.papel, cliente_id: form.cliente_id, ativo: form.ativo, senha: form.senha || undefined });
@@ -40,19 +39,19 @@ export default function Usuarios() {
   }
 
   return (
-    <Page title="Usuários" subtitle="Quem pode acessar o app: administradores, colaboradores e clientes"
+    <Page title="Usuários" subtitle="Quem pode acessar o app: administradores e colaboradores"
       actions={<Button label="Novo usuário" iconLeft={<AddRegular />} onClick={() => setForm({ nome: '', email: '', telefone: '', senha: '', papel: 'repositor', cliente_id: null, ativo: true })} />}>
       <div className="row" style={{ marginBottom: 16 }}>
         <Pill label="Todos" active={filtro === 'todos'} onClick={() => setFiltro('todos')} />
-        {([['admin', 'Administradores'], ['repositor', 'Colaboradores'], ['cliente', 'Clientes']] as const).map(([v, l]) => <Pill key={v} label={l} active={filtro === v} onClick={() => setFiltro(v)} />)}
+        {([['admin', 'Administradores'], ['repositor', 'Colaboradores']] as const).map(([v, l]) => <Pill key={v} label={l} active={filtro === v} onClick={() => setFiltro(v)} />)}
       </div>
       <Table bordered loading={loading} keyField="id" hoverable
-        onRowClick={(u: any) => setForm({ id: u.id, nome: u.nome, email: u.email || '', telefone: u.telefone || '', senha: '', papel: u.papel || 'repositor', cliente_id: u.cliente_id, ativo: u.ativo })}
+        onRowClick={(u: any) => setForm({ id: u.id, nome: u.nome, email: u.email || '', telefone: u.telefone || '', senha: '', papel: u.papel === 'admin' ? 'admin' : 'repositor', cliente_id: u.cliente_id, ativo: u.ativo })}
         columns={[
           { key: 'nome', title: 'Nome', render: (_, u: any) => <div><div style={{ fontWeight: 600 }}>{u.nome}</div><div className="muted small">{u.email}</div></div> },
           { key: 'papel', title: 'Papel', render: (_, u: any) => (
             <div className="stack-sm">
-              <Badge size="sm" variant={u.papel === 'admin' ? 'scheme-color' : 'neutral'} label={PAPEIS.find((p) => p.value === u.papel)?.label || 'Sem papel'} />
+              <Badge size="sm" variant={u.papel === 'admin' ? 'scheme-color' : 'neutral'} label={nomePapel(u.papel)} />
               {u.papel === 'cliente' && <span className="muted small">{nomeCliente(u.cliente_id)}</span>}
             </div>) },
           { key: 'telefone', title: 'Telefone', render: (v) => (v as string) || '—' },
@@ -75,11 +74,6 @@ export default function Usuarios() {
               onChange={(e) => setForm({ ...form, senha: e.target.value })} width="fill" autoComplete="new-password" hint="Mínimo de 6 caracteres" />
             <Select trigger="input" label="Papel" width="fill" clearable={false} options={PAPEIS} value={form.papel}
               onChange={(v) => setForm({ ...form, papel: (v as Papel) || 'repositor' })} disabled={form.id === eu?.id} />
-            {form.papel === 'cliente' && (
-              <Select trigger="input" label="Cliente vinculado" width="fill" searchable options={(data?.clientes || []).map((c) => ({ label: c.nome, value: c.id }))}
-                value={form.cliente_id} onChange={(v) => setForm({ ...form, cliente_id: (v as string) || null })} />
-            )}
-            {form.papel === 'cliente' && <Text as="p" variant="bodySm">O cliente só vê e abre chamados do ponto vinculado.</Text>}
             {form.id && form.id !== eu?.id && <Switch label="Acesso ativo" hint="Desative para bloquear o login sem apagar o histórico" checked={form.ativo} onChange={(v) => setForm({ ...form, ativo: v })} />}
           </div>
         </Drawer>
