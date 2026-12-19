@@ -1,15 +1,8 @@
-import { useEffect, useState } from 'react';
-
-/** Mesmo corte do Simple-DS (Header vira barra reduzida abaixo de 800px). */
-const QUERY = '(max-width: 799px)';
-
+/**
+ * O app usa a mesma experiência (a do celular) em qualquer tela:
+ * menu no avatar, barra flutuante embaixo e painéis que sobem de baixo.
+ * Mantido como hook para os componentes que ainda perguntam.
+ */
 export function useIsMobile() {
-  const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(QUERY).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(QUERY);
-    const on = () => setMobile(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return mobile;
+  return true;
 }

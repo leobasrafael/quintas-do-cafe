@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Input, Pill, Select, Table, Text } from '@simple-ds/react';
+import { Badge, Button, Input, Pill, Select, Text } from '@simple-ds/react';
+import { Filtros, Linha as LinhaLista, Lista } from '../../components/Lista';
 import { Painel } from '../../components/Painel';
 import { Page } from '../../components/Page';
 import { ItensEditor, type ItemEdit } from '../../components/ItensEditor';
@@ -53,21 +54,20 @@ export default function ChamadosAdmin() {
   return (
     <Page title="Chamados de emergência" subtitle="Pedidos urgentes de produtos faltando nos clientes"
       actions={<Button label="Novo chamado" iconLeft={<AddRegular />} onClick={() => setNovo(true)} />}>
-      <div className="row" style={{ marginBottom: 16 }}>
+      <Filtros>
         {(['abertos', 'aberto', 'em_atendimento', 'resolvido', 'cancelado', 'todos'] as const).map((s) => (
           <Pill key={s} label={s === 'abertos' ? 'Em aberto' : s === 'todos' ? 'Todos' : STATUS_CHAMADO[s].label} active={filtro === s} onClick={() => setFiltro(s)} />
         ))}
-      </div>
-      <Table bordered loading={loading} keyField="id" hoverable onRowClick={(r: any) => setSel(r)}
-        columns={[
-          { key: 'cliente', title: 'Cliente', render: (_, c: any) => <div><div style={{ fontWeight: 600 }}>{c.clientes?.nome}</div><div className="muted small">{dataHora(c.created_at)}</div></div> },
-          { key: 'itens', title: 'Pedido', render: (_, c: any) => (
-            <div className="small">{c.chamado_itens.map((i: ChamadoItem) => { const ins = insumo(i.insumo_id); return `${ins?.nome ?? i.descricao ?? 'Item'}${i.quantidade ? ' (' + qtd(i.quantidade, ins?.unidade) + ')' : ''}`; }).join(', ') || c.descricao || '—'}</div>) },
-          { key: 'repositor', title: 'Colaborador', render: (_, c: any) => c.profiles?.nome || <span className="muted">—</span> },
-          { key: 'status', title: 'Status', render: (v) => <Badge size="sm" variant={STATUS_CHAMADO[v as StatusChamado].variant} label={STATUS_CHAMADO[v as StatusChamado].label} /> },
-        ]}
-        rows={linhas as any}
-      />
+      </Filtros>
+      <Lista loading={loading} count={linhas.length} vazio="Nenhum chamado aqui.">
+        {linhas.map((c) => (
+          <LinhaLista key={c.id} titulo={c.clientes?.nome}
+            detalhe={<>{dataHora(c.created_at)}{(c as any).profiles?.nome ? ` · ${(c as any).profiles.nome}` : ''}<br />
+              {c.chamado_itens.map((i: ChamadoItem) => { const ins = insumo(i.insumo_id); return `${ins?.nome ?? i.descricao ?? 'Item'}${i.quantidade ? ' (' + qtd(i.quantidade, ins?.unidade) + ')' : ''}`; }).join(', ') || c.descricao || 'Sem detalhes'}</>}
+            etiquetas={<Badge size="sm" variant={STATUS_CHAMADO[c.status as StatusChamado].variant} label={STATUS_CHAMADO[c.status as StatusChamado].label} />}
+            onClick={() => setSel(c)} />
+        ))}
+      </Lista>
       {sel && data && <DetalheChamado c={sel} cad={data.cad} onClose={() => setSel(null)} onSalvar={salvar} onCriarLista={() => { criarLista(sel); }} />}
       {novo && data && <NovoChamado cad={data.cad} onClose={() => setNovo(false)} onDone={() => { setNovo(false); reload(); }} />}
       {lista && data && (

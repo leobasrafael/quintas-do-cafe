@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Badge, Button, Pill, Select, Table } from '@simple-ds/react';
+import { Badge, Button, Pill, Select } from '@simple-ds/react';
+import { Filtros, Linha as LinhaLista, Lista as ListaUI } from '../../components/Lista';
 import { AddRegular } from '@fluentui/react-icons';
 import { Page } from '../../components/Page';
 import { ListaForm, listaVazia } from '../../components/ListaForm';
@@ -35,26 +36,27 @@ export default function Listas() {
   return (
     <Page title="Listas" subtitle="Monte listas de reposição ou compra e delegue a um colaborador"
       actions={<Button label="Nova lista" iconLeft={<AddRegular />} onClick={() => setNova(null)} />}>
-      <div className="row" style={{ marginBottom: 16 }}>
+      <Filtros>
         {(['abertas', 'pendente', 'em_andamento', 'concluida', 'cancelada', 'todas'] as const).map((s) => (
           <Pill key={s} label={s === 'abertas' ? 'Abertas' : s === 'todas' ? 'Todas' : STATUS_LISTA[s].label} active={status === s} onClick={() => setStatus(s)} />
         ))}
         <Select label="Colaborador" options={(data?.cad.repositores || []).map((r) => ({ label: r.nome, value: r.id }))} value={repositor} onChange={(v) => setRepositor((v as string) || null)} />
-      </div>
-      <Table bordered loading={loading} keyField="id" hoverable onRowClick={(r: any) => nav(`/listas/${r.id}`)}
-        columns={[
-          { key: 'titulo', title: 'Lista', render: (_, l: any) => (
-            <div><div style={{ fontWeight: 600 }}>{l.titulo}</div><div className="muted small">{l.tipo === 'compra' ? 'Compra' : 'Reposição'}{l.clientes ? ` · ${l.clientes.nome}` : ''}</div></div>) },
-          { key: 'repositor', title: 'Colaborador', render: (_, l: any) => l.profiles?.nome || <span className="muted">Não delegada</span> },
-          { key: 'data_prevista', title: 'Previsão', render: (v) => fmtData(v as string) },
-          { key: 'progresso', title: 'Itens', render: (_, l: any) => {
-            const total = l.lista_itens.length, ok = l.lista_itens.filter((i: any) => i.status === 'ok').length, nf = l.lista_itens.filter((i: any) => i.status === 'nao_encontrado').length;
-            return <div className="row" style={{ gap: 6 }}><span>{ok}/{total}</span>{nf > 0 && <Badge size="sm" variant="error" label={`${nf} em falta`} />}</div>;
-          } },
-          { key: 'status', title: 'Status', render: (v) => <Badge size="sm" variant={STATUS_LISTA[v as StatusLista].variant} label={STATUS_LISTA[v as StatusLista].label} /> },
-        ]}
-        rows={linhas as any}
-      />
+      </Filtros>
+      <ListaUI loading={loading} count={linhas.length} vazio="Nenhuma lista aqui. Toque em Nova lista para criar.">
+        {linhas.map((l) => {
+          const total = l.lista_itens.length, ok = l.lista_itens.filter((i) => i.status === 'ok').length, nf = l.lista_itens.filter((i) => i.status === 'nao_encontrado').length;
+          return (
+            <LinhaLista key={l.id} titulo={l.titulo}
+              detalhe={<>{l.tipo === 'compra' ? 'Compra' : 'Reposição'}{l.clientes ? ` · ${l.clientes.nome}` : ''} · {l.profiles?.nome || 'Não delegada'}{l.data_prevista ? ` · ${fmtData(l.data_prevista)}` : ''}</>}
+              etiquetas={<>
+                <Badge size="sm" variant={STATUS_LISTA[l.status].variant} label={STATUS_LISTA[l.status].label} />
+                {nf > 0 && <Badge size="sm" variant="error" label={`${nf} em falta`} />}
+              </>}
+              valor={`${ok}/${total}`} valorDetalhe="itens"
+              onClick={() => nav(`/listas/${l.id}`)} />
+          );
+        })}
+      </ListaUI>
       {nova !== false && data && (
         <ListaForm inicial={{ ...listaVazia(), cliente_id: nova }} sugerir={!!nova} {...data.cad} onClose={() => setNova(false)} onSaved={(id) => { setNova(false); reload(); nav(`/listas/${id}`); }} />
       )}

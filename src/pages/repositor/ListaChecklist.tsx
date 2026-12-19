@@ -53,7 +53,7 @@ export default function ListaChecklist() {
   return (
     <Page title={l.titulo}
       subtitle={<>{l.tipo === 'compra' ? 'Compra para o estoque' : 'Reposição'}{l.clientes ? ` · ${l.clientes.nome}` : ''}{l.data_prevista ? ` · Previsão ${fmtData(l.data_prevista)}` : ''}</>}
-      actions={<Button variant="link" label="Voltar" iconLeft={<ArrowLeftRegular />} onClick={() => nav('/')} />}>
+      back="/">
       <div className="stack">
         <div className="row"><Badge label={STATUS_LISTA[l.status].label} variant={STATUS_LISTA[l.status].variant} />
           {l.clientes?.endereco && <a className="link small" target="_blank" rel="noreferrer"

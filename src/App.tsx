@@ -14,6 +14,7 @@ import Estoque from './pages/admin/Estoque';
 import Maquinas, { MaquinaModeloPage } from './pages/admin/Maquinas';
 import MaquinaInstalada from './pages/admin/MaquinaInstalada';
 import MeuEstoque from './pages/repositor/MeuEstoque';
+import ClientePage from './pages/admin/ClientePage';
 import MinhasListas from './pages/repositor/MinhasListas';
 import ListaChecklist from './pages/repositor/ListaChecklist';
 import CheckinAvulso from './pages/repositor/CheckinAvulso';
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/maquinas/instalada/:id" element={<MaquinaInstalada />} />
           <Route path="/maquinas/:id" element={<MaquinaModeloPage />} />
           <Route path="/clientes" element={<Navigate to="/usuarios?perfil=cliente" replace />} />
+          <Route path="/clientes/:id" element={<ClientePage />} />
           <Route path="/usuarios" element={<Usuarios />} />
           <Route path="/listas" element={<Listas />} />
           <Route path="/listas/:id" element={<ListaAdmin />} />

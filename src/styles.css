@@ -144,3 +144,48 @@ a.link { color: var(--color-primary-60); }
 .resumo-item { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--color-neutral-20); font-size: 14px; }
 .resumo-item span:first-child { font-weight: 600; }
 @media (max-width: 799px) { .bandeja { grid-template-columns: 72px 1fr; } }
+
+/* ── Uma experiência só: no computador, a mesma do celular, centralizada ── */
+.app-main { max-width: 1040px; }
+.sds-bottomsheet { left: max(0px, calc((100vw - 760px) / 2)); right: max(0px, calc((100vw - 760px) / 2)); max-height: 88vh; }
+@media (min-width: 800px) { .sds-bottomsheet { bottom: 16px; border-radius: var(--radius-lg); } }
+.page-head-titulo { display: flex; align-items: center; gap: var(--spacing-2); min-width: 0; }
+.page-head-titulo h1 { overflow-wrap: anywhere; }
+.page-voltar { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-neutral-20); background: var(--color-neutral-00); display: grid; place-items: center; cursor: pointer; color: var(--color-neutral-100); font-size: 20px; }
+.page-voltar:hover { border-color: var(--color-primary-50); color: var(--color-primary-60); }
+.page-head .row { flex-wrap: wrap; }
+
+/* ── Lista padrão ── */
+.lista { background: var(--color-neutral-00); border: 1px solid var(--color-neutral-20); border-radius: var(--radius-lg); overflow: hidden; }
+.linha { display: flex; align-items: center; border-top: 1px solid var(--color-neutral-20); }
+.linha:first-child { border-top: 0; }
+.linha-corpo { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--spacing-3); padding: var(--spacing-3) var(--spacing-4); background: none; border: 0; font: inherit; color: inherit; text-align: left; }
+button.linha-corpo { cursor: pointer; }
+button.linha-corpo:hover { background: color-mix(in srgb, var(--color-primary-50) 5%, transparent); }
+button.linha-corpo:focus-visible { outline: 2px solid var(--color-primary-50); outline-offset: -2px; }
+.linha-inicio { flex: 0 0 auto; }
+.linha-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.linha-titulo { font-weight: 600; overflow-wrap: anywhere; }
+.linha-detalhe { font-size: 14px; color: var(--color-neutral-60); overflow-wrap: anywhere; }
+.linha-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.linha-valor { flex: 0 0 auto; text-align: right; font-weight: 600; max-width: 45%; }
+.linha-valor .linha-detalhe { font-weight: 400; }
+.linha-seta { flex: 0 0 auto; color: var(--color-neutral-40); font-size: 18px; }
+.linha-acoes { flex: 0 0 auto; display: flex; gap: 2px; padding-right: var(--spacing-2); }
+.filtros { display: flex; flex-direction: column; gap: var(--spacing-3); margin-bottom: var(--spacing-4); }
+.chips { display: flex; gap: var(--spacing-2); overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.chips::-webkit-scrollbar { display: none; }
+.chips > * { flex: 0 0 auto; }
+.secao-titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); margin: var(--spacing-6) 0 var(--spacing-2); }
+.secao-titulo h2 { margin: 0; font-size: 18px; }
+.stats-compacto { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--spacing-3); margin-bottom: var(--spacing-6); }
+.stat { border: 1px solid var(--color-neutral-20); border-radius: var(--radius-lg); background: var(--color-neutral-00); padding: var(--spacing-3) var(--spacing-4); text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.stat:hover { border-color: var(--color-primary-50); }
+.stat b { font-size: 26px; line-height: 1.1; }
+.stat span { font-size: 13px; color: var(--color-neutral-60); }
+.stat.alerta b { color: var(--color-error-50); }
+.page-head { align-items: center; }
+@media (max-width: 640px) { .page-head { margin-bottom: var(--spacing-4); } .page-head .row .sds-button, .page-head .row button { } }
+.avatar-ini { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--color-neutral-20); color: var(--color-neutral-80); }
+.avatar-ini.admin { background: color-mix(in srgb, var(--color-primary-50) 22%, #fff); color: var(--color-primary-70); }
+.avatar-ini.cliente { background: #e7efe3; color: #35502b; }

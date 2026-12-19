@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Badge, Button, Input, Modal, Pill, SearchBar, Separator, Switch, Table, Text, toast } from '@simple-ds/react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Badge, Button, Input, Modal, Pill, Separator, Switch, Text, toast } from '@simple-ds/react';
+import { Filtros, Linha as LinhaLista, Lista } from '../../components/Lista';
 import { AddRegular, LocationRegular } from '@fluentui/react-icons';
 import { Page } from '../../components/Page';
 import { Painel } from '../../components/Painel';
 import { ItensEditor, type ItemEdit } from '../../components/ItensEditor';
-import { MaquinasCliente } from '../../components/MaquinasCliente';
 import { adminUsuarios, check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
 import { num, numStr, qtd } from '../../lib/format';
@@ -21,7 +21,7 @@ const PERFIS: { value: Perfil; label: string; plural: string }[] = [
 ];
 
 interface FormPessoa { id?: string; nome: string; email: string; telefone: string; senha: string; papel: Papel; ativo: boolean }
-interface FormCliente {
+export interface FormCliente {
   id?: string; nome: string; documento: string; contato: string; telefone: string; email: string; endereco: string;
   observacoes: string; ativo: boolean; coords: string; raio: string; itens: ItemEdit[];
   acesso: { id?: string; email: string; senha: string; ativo: boolean };
@@ -41,8 +41,71 @@ function parseCoords(s: string): [number, number] | null {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
 }
 
+export async function salvarClienteForm(f: FormCliente, padrao: ClienteInsumo[]): Promise<string> {
+  if (!f.nome.trim()) throw new Error('Informe o nome do cliente');
+  const coords = f.coords.trim() ? parseCoords(f.coords) : null;
+  if (f.coords.trim() && !coords) throw new Error('Localização inválida. Use "latitude, longitude" ou um link do Google Maps.');
+  const a = f.acesso;
+  if (!a.id && (a.email.trim() || a.senha) && (!a.email.trim() || a.senha.length < 6)) throw new Error('Para dar acesso ao app, informe e-mail e senha (mín. 6 caracteres)');
+  const payload = {
+    nome: f.nome.trim(), documento: f.documento.trim() || null, contato: f.contato.trim() || null, telefone: f.telefone.trim() || null,
+    email: f.email.trim() || null, endereco: f.endereco.trim() || null, observacoes: f.observacoes.trim() || null, ativo: f.ativo,
+    latitude: coords?.[0] ?? null, longitude: coords?.[1] ?? null, raio_checkin_m: Math.max(20, Math.round(num(f.raio) || 200)),
+  };
+  let id = f.id;
+  if (id) check(await supabase.from('clientes').update(payload).eq('id', id));
+  else id = (check(await supabase.from('clientes').insert(payload).select('id').single()) as { id: string }).id;
+  const itens = f.itens.filter((i) => i.insumo_id && num(i.quantidade) > 0);
+  // só mexe na quantidade padrão: estoque e consumo do cliente ficam como estão
+  const antes = padrao.filter((p) => p.cliente_id === id && Number(p.quantidade_padrao) > 0 && !itens.some((i) => i.insumo_id === p.insumo_id));
+  if (antes.length) check(await supabase.from('cliente_insumos').update({ quantidade_padrao: 0 }).eq('cliente_id', id).in('insumo_id', antes.map((p) => p.insumo_id)));
+  if (itens.length) check(await supabase.from('cliente_insumos').upsert(itens.map((i) => ({ cliente_id: id, insumo_id: i.insumo_id, quantidade_padrao: num(i.quantidade) })), { onConflict: 'cliente_id,insumo_id' }));
+  if (a.id) {
+    await adminUsuarios({ acao: 'atualizar', id: a.id, nome: payload.nome, email: a.email.trim(), senha: a.senha || undefined, ativo: a.ativo && f.ativo, papel: 'cliente', cliente_id: id });
+  } else if (a.email.trim()) {
+    await adminUsuarios({ acao: 'criar', nome: payload.nome, email: a.email.trim(), senha: a.senha, papel: 'cliente', cliente_id: id, telefone: payload.telefone });
+  }
+  return id!;
+}
+
+export function clienteParaForm(c: Cliente, pessoas: Profile[], padrao: ClienteInsumo[]): FormCliente {
+  const login = pessoas.find((p) => p.papel === 'cliente' && p.cliente_id === c.id);
+  return {
+    id: c.id, nome: c.nome, documento: c.documento || '', contato: c.contato || '', telefone: c.telefone || '', email: c.email || '',
+    endereco: c.endereco || '', observacoes: c.observacoes || '', ativo: c.ativo,
+    coords: c.latitude != null ? `${c.latitude}, ${c.longitude}` : '', raio: String(c.raio_checkin_m),
+    itens: padrao.filter((p) => p.cliente_id === c.id && Number(p.quantidade_padrao) > 0).map((p) => ({ insumo_id: p.insumo_id, quantidade: numStr(p.quantidade_padrao) })),
+    acesso: login ? { id: login.id, email: login.email || '', senha: '', ativo: login.ativo } : { email: '', senha: '', ativo: true },
+  };
+}
+
+/** Painel de edição dos dados do cliente (usado na página do cliente). */
+export function EditarClientePainel({ clienteId, onClose, onSaved }: { clienteId: string; onClose: () => void; onSaved: () => void }) {
+  const { data } = useData(async () => {
+    const [c, p, i, ci] = await Promise.all([
+      supabase.from('clientes').select('*').eq('id', clienteId).single(),
+      supabase.from('profiles').select('*').eq('cliente_id', clienteId),
+      supabase.from('insumos').select('*').order('nome'),
+      supabase.from('cliente_insumos').select('*').eq('cliente_id', clienteId),
+    ]);
+    const padrao = check(ci) as ClienteInsumo[];
+    return { form: clienteParaForm(check(c) as Cliente, check(p) as Profile[], padrao), insumos: check(i) as Insumo[], padrao };
+  }, [clienteId]);
+  const [f, setF] = useState<FormCliente | null>(null);
+  const atual = f ?? data?.form ?? null;
+  if (!data || !atual) return null;
+  return (
+    <Painel onClose={onClose} title="Editar dados do cliente"
+      primaryLabel="Salvar" onPrimary={async () => { if (await acao(() => salvarClienteForm(atual, data.padrao), 'Cliente salvo')) onSaved(); }}
+      secondaryLabel="Cancelar" onSecondary={onClose}>
+      <FormClienteCampos f={atual} insumos={data.insumos} novo={false} onPerfil={() => undefined} onChange={setF} />
+    </Painel>
+  );
+}
+
 export default function Usuarios() {
   const { profile: eu } = useAuth();
+  const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const { data, loading, reload } = useData(async () => {
     const [p, c, i, ci] = await Promise.all([
@@ -71,16 +134,7 @@ export default function Usuarios() {
     setForm(perfil === 'cliente' ? { perfil: 'cliente', f: clienteVazio() } : { perfil: 'pessoa', f: pessoaVazia(perfil) });
   }
 
-  function abrirCliente(c: Cliente) {
-    const login = data?.pessoas.find((p) => p.papel === 'cliente' && p.cliente_id === c.id);
-    setForm({ perfil: 'cliente', f: {
-      id: c.id, nome: c.nome, documento: c.documento || '', contato: c.contato || '', telefone: c.telefone || '', email: c.email || '',
-      endereco: c.endereco || '', observacoes: c.observacoes || '', ativo: c.ativo,
-      coords: c.latitude != null ? `${c.latitude}, ${c.longitude}` : '', raio: String(c.raio_checkin_m),
-      itens: (data?.padrao || []).filter((p) => p.cliente_id === c.id && Number(p.quantidade_padrao) > 0).map((p) => ({ insumo_id: p.insumo_id, quantidade: numStr(p.quantidade_padrao) })),
-      acesso: login ? { id: login.id, email: login.email || '', senha: '', ativo: login.ativo } : { email: '', senha: '', ativo: true },
-    } });
-  }
+  const abrirCliente = (c: Cliente) => nav(`/clientes/${c.id}`);
 
   const linhas = useMemo<Linha[]>(() => {
     if (!data) return [];
@@ -114,54 +168,26 @@ export default function Usuarios() {
     }
   }
 
-  async function salvarCliente(f: FormCliente) {
-    if (!f.nome.trim()) throw new Error('Informe o nome do cliente');
-    const coords = f.coords.trim() ? parseCoords(f.coords) : null;
-    if (f.coords.trim() && !coords) throw new Error('Localização inválida. Use "latitude, longitude" ou um link do Google Maps.');
-    const a = f.acesso;
-    if (!a.id && (a.email.trim() || a.senha) && (!a.email.trim() || a.senha.length < 6)) throw new Error('Para dar acesso ao app, informe e-mail e senha (mín. 6 caracteres)');
-    const payload = {
-      nome: f.nome.trim(), documento: f.documento.trim() || null, contato: f.contato.trim() || null, telefone: f.telefone.trim() || null,
-      email: f.email.trim() || null, endereco: f.endereco.trim() || null, observacoes: f.observacoes.trim() || null, ativo: f.ativo,
-      latitude: coords?.[0] ?? null, longitude: coords?.[1] ?? null, raio_checkin_m: Math.max(20, Math.round(num(f.raio) || 200)),
-    };
-    let id = f.id;
-    if (id) check(await supabase.from('clientes').update(payload).eq('id', id));
-    else id = (check(await supabase.from('clientes').insert(payload).select('id').single()) as { id: string }).id;
-    const itens = f.itens.filter((i) => i.insumo_id && num(i.quantidade) > 0);
-    // só mexe na quantidade padrão: estoque e consumo do cliente ficam como estão
-    const antes = (data?.padrao || []).filter((p) => p.cliente_id === id && Number(p.quantidade_padrao) > 0 && !itens.some((i) => i.insumo_id === p.insumo_id));
-    if (antes.length) check(await supabase.from('cliente_insumos').update({ quantidade_padrao: 0 }).eq('cliente_id', id).in('insumo_id', antes.map((p) => p.insumo_id)));
-    if (itens.length) check(await supabase.from('cliente_insumos').upsert(itens.map((i) => ({ cliente_id: id, insumo_id: i.insumo_id, quantidade_padrao: num(i.quantidade) })), { onConflict: 'cliente_id,insumo_id' }));
-    if (a.id) {
-      await adminUsuarios({ acao: 'atualizar', id: a.id, nome: payload.nome, email: a.email.trim(), senha: a.senha || undefined, ativo: a.ativo && f.ativo, papel: 'cliente', cliente_id: id });
-    } else if (a.email.trim()) {
-      await adminUsuarios({ acao: 'criar', nome: payload.nome, email: a.email.trim(), senha: a.senha, papel: 'cliente', cliente_id: id, telefone: payload.telefone });
-    }
-  }
-
   const contagem = (p: Perfil) => !data ? 0 : p === 'cliente' ? data.clientes.length : data.pessoas.filter((x) => x.papel === p).length;
 
   return (
     <Page title="Usuários" subtitle="Administradores, colaboradores e clientes num só lugar"
       actions={<Button label="Novo" iconLeft={<AddRegular />} onClick={() => abrirNovo(filtro === 'todos' ? 'repositor' : filtro)} />}>
-      <div className="row" style={{ marginBottom: 12 }}>
+      <Filtros busca={busca} onBusca={setBusca} rotuloBusca="Buscar por nome, e-mail ou endereço">
         <Pill label="Todos" active={filtro === 'todos'} onClick={() => setFiltro('todos')} />
         {PERFIS.map((p) => <Pill key={p.value} label={`${p.plural} (${contagem(p.value)})`} active={filtro === p.value} onClick={() => setFiltro(p.value)} />)}
-      </div>
-      <div style={{ marginBottom: 16, maxWidth: 480 }}><SearchBar value={busca} onChange={setBusca} label="Buscar" size="md" /></div>
-      <Table bordered loading={loading} keyField="key" hoverable onRowClick={(l: any) => l.abrir()}
-        columns={[
-          { key: 'nome', title: 'Nome', render: (_, l: any) => <div><div style={{ fontWeight: 600 }}>{l.nome}</div>{l.detalhe && <div className="muted small">{l.detalhe}</div>}</div> },
-          { key: 'perfil', title: 'Perfil', render: (_, l: any) => (
-            <div className="row" style={{ gap: 6 }}>
+      </Filtros>
+      <Lista loading={loading} count={linhas.length} vazio="Ninguém encontrado.">
+        {linhas.map((l) => (
+          <LinhaLista key={l.key} titulo={l.nome} detalhe={l.detalhe || undefined} onClick={l.abrir}
+            inicio={<span className={`avatar-ini ${l.perfil}`}>{l.nome.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase()}</span>}
+            etiquetas={<>
               <Badge size="sm" variant={l.perfil === 'admin' ? 'scheme-color' : 'neutral'} label={PERFIS.find((p) => p.value === l.perfil)!.label} />
               {l.aviso && <Badge size="sm" variant="alert" label={l.aviso} />}
-            </div>) },
-          { key: 'ativo', title: 'Situação', render: (v) => v ? <Badge size="sm" variant="success" label="Ativo" /> : <Badge size="sm" variant="error" label="Inativo" /> },
-        ]}
-        rows={linhas as any}
-      />
+              {!l.ativo && <Badge size="sm" variant="error" label="Inativo" />}
+            </>} />
+        ))}
+      </Lista>
 
       {form?.perfil === 'pessoa' && (
         <Painel onClose={() => setForm(null)} title={form.f.id ? 'Editar usuário' : 'Novo usuário'}
@@ -177,7 +203,7 @@ export default function Usuarios() {
 
       {form?.perfil === 'cliente' && data && (
         <Painel onClose={() => setForm(null)} title={form.f.id ? 'Editar cliente' : 'Novo cliente'}
-          primaryLabel="Salvar" onPrimary={async () => { if (await acao(() => salvarCliente(form.f), 'Cliente salvo')) { setForm(null); reload(); } }}
+          primaryLabel="Salvar" onPrimary={async () => { let id = ''; if (await acao(async () => { id = await salvarClienteForm(form.f, data.padrao); }, 'Cliente salvo')) { setForm(null); nav(`/clientes/${id}`); } }}
           secondaryLabel="Cancelar" onSecondary={() => setForm(null)}>
           <FormClienteCampos f={form.f} insumos={data.insumos} novo={!form.f.id}
             onPerfil={(p) => p !== 'cliente' && setForm({ perfil: 'pessoa', f: { ...pessoaVazia(p), nome: form.f.nome } })}
@@ -219,7 +245,7 @@ function FormPessoaCampos({ f, onChange, onPerfil, souEu, novo }: { f: FormPesso
   );
 }
 
-function FormClienteCampos({ f, onChange, onPerfil, insumos, novo }: { f: FormCliente; onChange: (f: FormCliente) => void; onPerfil: (p: Perfil) => void; insumos: Insumo[]; novo: boolean }) {
+export function FormClienteCampos({ f, onChange, onPerfil, insumos, novo }: { f: FormCliente; onChange: (f: FormCliente) => void; onPerfil: (p: Perfil) => void; insumos: Insumo[]; novo: boolean }) {
   const [localizando, setLocalizando] = useState(false);
   const c = parseCoords(f.coords);
   async function usarLocalizacao() {
@@ -259,9 +285,6 @@ function FormClienteCampos({ f, onChange, onPerfil, insumos, novo }: { f: FormCl
       </div>
       <Input label="Raio aceito no check-in (metros)" value={f.raio} onChange={(e) => set({ raio: e.target.value })} width="fill" />
 
-      <Separator />
-      <Text as="h3" variant="titleSm">Máquinas</Text>
-      {f.id ? <MaquinasCliente clienteId={f.id} /> : <Text as="p" variant="bodySm">Salve o cliente para vincular máquinas (locação ou comodato).</Text>}
 
       <Separator />
       <Text as="h3" variant="titleSm">Insumos que este cliente recebe</Text>

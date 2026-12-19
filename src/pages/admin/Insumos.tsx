@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Badge, Button, Input, Pill, SearchBar, Select, Separator, Switch, Table, Text } from '@simple-ds/react';
+import { Badge, Button, Input, Pill, Select, Separator, Switch, Text } from '@simple-ds/react';
+import { Filtros, Linha, Lista } from '../../components/Lista';
 import { AddRegular } from '@fluentui/react-icons';
 import { Painel } from '../../components/Painel';
 import { Page } from '../../components/Page';
@@ -59,24 +60,21 @@ export default function Insumos() {
   return (
     <Page title="Insumos" subtitle="Cadastro dos insumos, unidade e volumetria. Saldos e movimentações ficam em Estoque."
       actions={<Button label="Novo insumo" iconLeft={<AddRegular />} onClick={() => setForm({ ...vazio })} />}>
-      <Table bordered loading={loading} keyField="id" hoverable
-        onRowClick={(r: any) => setForm({
-          id: r.id, nome: r.nome, unidade: r.unidade, categoria: r.categoria || '', embalagem: r.embalagem || '',
-          conteudo_embalagem: numStr(r.conteudo_embalagem), consumo_dose: numStr(r.consumo_dose), estoque_minimo: numStr(r.estoque_minimo),
-          estoque_inicial: '0', observacoes: r.observacoes || '', ativo: r.ativo })}
-        header={<Table.Header
-          title={<SearchBar value={busca} onChange={setBusca} label="Buscar insumo" size="md" />}
-          filters={<Pill label="Mostrar inativos" active={mostrarInativos} onClick={() => setMostrarInativos((v) => !v)} />} />}
-        columns={[
-          { key: 'nome', title: 'Insumo', sortable: (a: any, b: any) => a.nome.localeCompare(b.nome), render: (_, r: any) => (
-            <div><div style={{ fontWeight: 600 }}>{r.nome}</div>{r.categoria && <div className="muted small">{r.categoria}</div>}</div>) },
-          { key: 'unidade', title: 'Unidade' },
-          { key: 'embalagem', title: 'Embalagem', render: (_, r: any) => r.conteudo_embalagem ? `${r.embalagem || 'Embalagem'} de ${qtd(r.conteudo_embalagem, r.unidade)}` : <span className="muted">—</span> },
-          { key: 'consumo_dose', title: 'Consumo por dose', align: 'end', render: (_, r: any) => r.consumo_dose ? qtd(r.consumo_dose, r.unidade) : <span className="muted">—</span> },
-          { key: 'ativo', title: 'Situação', render: (_, r: any) => r.ativo ? <Badge label="Ativo" variant="success" size="sm" /> : <Badge label="Inativo" size="sm" /> },
-        ]}
-        rows={linhas as any}
-      />
+      <Filtros busca={busca} onBusca={setBusca} rotuloBusca="Buscar insumo">
+        <Pill label="Mostrar inativos" active={mostrarInativos} onClick={() => setMostrarInativos((v) => !v)} />
+      </Filtros>
+      <Lista loading={loading} count={linhas.length} vazio="Nenhum insumo encontrado.">
+        {linhas.map((r) => (
+          <Linha key={r.id} titulo={r.nome}
+            detalhe={[r.categoria, r.conteudo_embalagem ? `${r.embalagem || 'Embalagem'} de ${qtd(r.conteudo_embalagem, r.unidade)}` : null, r.consumo_dose ? `${qtd(r.consumo_dose, r.unidade)} por dose` : null].filter(Boolean).join(' · ') || undefined}
+            etiquetas={!r.ativo ? <Badge label="Inativo" size="sm" /> : undefined}
+            valor={r.unidade}
+            onClick={() => setForm({
+              id: r.id, nome: r.nome, unidade: r.unidade, categoria: r.categoria || '', embalagem: r.embalagem || '',
+              conteudo_embalagem: numStr(r.conteudo_embalagem), consumo_dose: numStr(r.consumo_dose), estoque_minimo: numStr(r.estoque_minimo),
+              estoque_inicial: '0', observacoes: r.observacoes || '', ativo: r.ativo })} />
+        ))}
+      </Lista>
 
       {form && (
         <Painel onClose={() => setForm(null)} title={form.id ? 'Editar insumo' : 'Novo insumo'}

@@ -51,10 +51,9 @@ export default function ListaAdmin() {
   }
 
   return (
-    <Page title={l.titulo}
+    <Page back="/listas" title={l.titulo}
       subtitle={<>{l.tipo === 'compra' ? 'Compra para o estoque' : 'Reposição'}{l.clientes ? ` · ${l.clientes.nome}` : ''} · {l.profiles?.nome ? `Colaborador: ${l.profiles.nome}` : 'Não delegada'} · Previsão {fmtData(l.data_prevista)}</>}
       actions={<>
-        <Button variant="link" label="Voltar" iconLeft={<ArrowLeftRegular />} onClick={() => nav('/listas')} />
         <Button variant="ghost" label="Duplicar" iconLeft={<CopyRegular />} onClick={duplicar} />
         {aberta && <Button label="Editar" iconLeft={<EditRegular />} onClick={() => setEditar(listaParaForm(l, itens))} />}
       </>}>

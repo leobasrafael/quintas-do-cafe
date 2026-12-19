@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Badge, Button, IconButton, Input, Modal, Pill, SearchBar, Select, Table, Text } from '@simple-ds/react';
+import { Badge, Button, IconButton, Input, Modal, Pill, Select, Text } from '@simple-ds/react';
+import { Filtros, Linha, Lista } from '../../components/Lista';
 import { ArrowSwapRegular, ClipboardTaskListLtrRegular, EditRegular, HistoryRegular, PersonArrowRightRegular } from '@fluentui/react-icons';
 import { Painel } from '../../components/Painel';
 import { Page } from '../../components/Page';
@@ -38,7 +39,7 @@ export default function Estoque() {
 
   return (
     <Page title="Estoque" subtitle="Saldo no depósito, com cada colaborador e nos clientes">
-      <div className="row" style={{ marginBottom: 16 }}>
+      <div className="chips" style={{ marginBottom: 16 }}>
         <Pill label="Depósito" active={aba === 'central'} onClick={() => setAba('central')} />
         <Pill label="Por colaborador" active={aba === 'colaboradores'} onClick={() => setAba('colaboradores')} />
         <Pill label={alertas ? `Nos clientes (${alertas} alerta${alertas > 1 ? 's' : ''})` : 'Nos clientes'} active={aba === 'clientes'} onClick={() => setAba('clientes')} />
@@ -70,30 +71,26 @@ function Central({ data, loading, reload }: AbaProps) {
 
   return (
     <>
-      <Table bordered loading={loading} keyField="id"
-        header={<Table.Header
-          title={<SearchBar value={busca} onChange={setBusca} label="Buscar insumo" size="md" />}
-          filters={<div className="row">
-            <Pill label="Abaixo do mínimo" active={soBaixo} onClick={() => setSoBaixo((v) => !v)} />
-            <Button variant="ghost" size="md" label="Entregar a colaborador" iconLeft={<PersonArrowRightRegular />} onClick={() => setTransf({})} />
-          </div>} />}
-        columns={[
-          { key: 'nome', title: 'Insumo', sortable: (a: any, b: any) => a.nome.localeCompare(b.nome), render: (_, r: any) => (
-            <div><div style={{ fontWeight: 600 }}>{r.nome}</div>{r.categoria && <div className="muted small">{r.categoria}</div>}</div>) },
-          { key: 'estoque_atual', title: 'No depósito', align: 'end', sortable: (a: any, b: any) => a.estoque_atual - b.estoque_atual, render: (_, r: any) => (
-            <span className={Number(r.estoque_atual) <= Number(r.estoque_minimo) ? 'estoque-baixo' : ''}>{qtd(r.estoque_atual, r.unidade)}</span>) },
-          { key: 'estoque_minimo', title: 'Mínimo', align: 'end', render: (_, r: any) => qtd(r.estoque_minimo, r.unidade) },
-          { key: 'colab', title: 'Com colaboradores', align: 'end', render: (_, r: any) => qtd(comColab(r.id), r.unidade) },
-          { key: 'cli', title: 'Nos clientes (estim.)', align: 'end', render: (_, r: any) => qtd(Math.round(noCli(r.id) * 1000) / 1000, r.unidade) },
-          { key: 'acoes', title: '', align: 'end', width: 150, render: (_, r: any) => (
-            <div className="row" style={{ justifyContent: 'flex-end', gap: 4 }}>
-              <IconButton icon={<ArrowSwapRegular />} aria-label="Entrada, saída ou inventário" variant="neutral" onClick={() => setMov(r)} />
-              <IconButton icon={<PersonArrowRightRegular />} aria-label="Entregar a colaborador" variant="neutral" onClick={() => setTransf({ insumo: r.id })} />
-              <IconButton icon={<HistoryRegular />} aria-label="Histórico" variant="neutral" onClick={() => setHist(r)} />
-            </div>) },
-        ]}
-        rows={linhas as any}
-      />
+      <Filtros busca={busca} onBusca={setBusca} rotuloBusca="Buscar insumo">
+        <Pill label="Abaixo do mínimo" active={soBaixo} onClick={() => setSoBaixo((v) => !v)} />
+        <Pill label="Entregar a colaborador" onClick={() => setTransf({})} />
+      </Filtros>
+      <Lista loading={loading} count={linhas.length} vazio="Nenhum insumo encontrado.">
+        {linhas.map((r) => {
+          const baixo = Number(r.estoque_atual) <= Number(r.estoque_minimo);
+          const cc = comColab(r.id), nc = Math.round(noCli(r.id) * 1000) / 1000;
+          return (
+            <Linha key={r.id} titulo={r.nome}
+              detalhe={`Mínimo ${qtd(r.estoque_minimo, r.unidade)}${cc ? ` · com colaboradores ${qtd(cc, r.unidade)}` : ''}${nc ? ` · nos clientes ~${qtd(nc, r.unidade)}` : ''}`}
+              valor={qtd(r.estoque_atual, r.unidade)} valorDetalhe="no depósito" valorAlerta={baixo}
+              onClick={() => setMov(r)}
+              acoes={<>
+                <IconButton icon={<PersonArrowRightRegular />} aria-label="Entregar a colaborador" variant="neutral" onClick={() => setTransf({ insumo: r.id })} />
+                <IconButton icon={<HistoryRegular />} aria-label="Histórico" variant="neutral" onClick={() => setHist(r)} />
+              </>} />
+          );
+        })}
+      </Lista>
       {mov && <Movimentar insumo={mov} clientes={data?.clientes || []} onClose={() => setMov(null)} onDone={() => { setMov(null); reload(); }} />}
       {transf && data && <Transferir data={data} inicial={transf} onClose={() => setTransf(null)} onDone={() => { setTransf(null); reload(); }} />}
       {hist && <Historico insumo={hist} onClose={() => setHist(null)} />}
@@ -219,24 +216,19 @@ function PorColaborador({ data, loading, reload }: AbaProps) {
   if (!loading && !colabs.length) return <div className="empty">Nenhum colaborador ativo. Cadastre em Usuários.</div>;
   return (
     <>
-      <div className="row" style={{ marginBottom: 12 }}>
+      <div className="chips" style={{ marginBottom: 12 }}>
         {colabs.map((c) => <Pill key={c.id} label={`${c.nome || c.email} (${total(c.id)})`} active={atual === c.id} onClick={() => setSel(c.id)} />)}
       </div>
       <div className="row-between" style={{ marginBottom: 12 }}>
         <Text as="p" variant="bodySm">Insumos que o colaborador leva consigo. Nas reposições, sai primeiro daqui e o que faltar sai do depósito.</Text>
         <Button label="Entregar ou devolver" iconLeft={<PersonArrowRightRegular />} onClick={() => setTransf({ colaborador: atual ?? undefined })} />
       </div>
-      <Table bordered loading={loading} keyField="insumo_id"
-        columns={[
-          { key: 'nome', title: 'Insumo', render: (_, r: any) => <span style={{ fontWeight: 600 }}>{r.insumo.nome}</span> },
-          { key: 'quantidade', title: 'Com o colaborador', align: 'end', render: (_, r: any) => qtd(r.quantidade, r.insumo.unidade) },
-          { key: 'atualizado_em', title: 'Atualizado', render: (v) => dataHora(v as string) },
-          { key: 'acoes', title: '', align: 'end', width: 60, render: (_, r: any) => (
-            <IconButton icon={<ArrowSwapRegular />} aria-label="Entregar ou devolver" variant="neutral" onClick={() => setTransf({ colaborador: atual ?? undefined, insumo: r.insumo_id })} />) },
-        ]}
-        rows={itens as any}
-      />
-      {!loading && !(itens).length && <div className="empty">Este colaborador não está com nenhum insumo.</div>}
+      <Lista loading={loading} count={itens.length} vazio="Este colaborador não está com nenhum insumo.">
+        {itens.map((r) => (
+          <Linha key={r.insumo_id} titulo={r.insumo.nome} detalhe={`Atualizado ${dataHora(r.atualizado_em)}`}
+            valor={qtd(r.quantidade, r.insumo.unidade)} onClick={() => setTransf({ colaborador: atual ?? undefined, insumo: r.insumo_id })} />
+        ))}
+      </Lista>
       {transf && data && <Transferir data={data} inicial={transf} onClose={() => setTransf(null)} onDone={() => { setTransf(null); reload(); }} />}
     </>
   );
@@ -268,27 +260,23 @@ function NosClientes({ data, loading, reload }: AbaProps) {
         O estoque no cliente é estimado: parte da última contagem ou envio e desconta o consumo por dia. O alerta aparece quando chega a 10% da capacidade das máquinas.
       </Text>
       <div style={{ height: 12 }} />
-      <Table bordered loading={loading} keyField="key"
-        header={<Table.Header
-          title={<SearchBar value={busca} onChange={setBusca} label="Buscar cliente ou insumo" size="md" />}
-          filters={<Pill label="Só alertas e atenção" active={soAlerta} onClick={() => setSoAlerta((v) => !v)} />} />}
-        columns={[
-          { key: 'cliente', title: 'Cliente / insumo', render: (_, r: any) => <div><div style={{ fontWeight: 600 }}>{r.cliente}</div><div className="muted small">{r.insumo.nome}</div></div> },
-          { key: 'estoque_estimado', title: 'Estimado', align: 'end', render: (_, r: any) => (
-            <div><div>{qtd(r.estoque_estimado, r.insumo.unidade)}</div>{r.capacidade ? <div className="muted small">de {qtd(r.capacidade, r.insumo.unidade)}</div> : <div className="muted small">sem capacidade</div>}</div>) },
-          { key: 'percentual', title: 'Nível', render: (_, r: any) => <Nivel c={r} /> },
-          { key: 'consumo_dia', title: 'Consumo/dia', align: 'end', render: (_, r: any) => r.consumo_dia ? (
-            <div><div>{qtd(Math.round(r.consumo_dia * 1000) / 1000, r.insumo.unidade)}</div><div className="muted small">{ORIGEM[r.consumo_origem] ?? ''}</div></div>) : <span className="muted">—</span> },
-          { key: 'dias_restantes', title: 'Dura', align: 'end', render: (v) => v == null ? '—' : `${numStr(Number(v))} dias` },
-          { key: 'acoes', title: '', align: 'end', width: 110, render: (_, r: any) => (
-            <div className="row" style={{ justifyContent: 'flex-end', gap: 4 }}>
+      <Filtros busca={busca} onBusca={setBusca} rotuloBusca="Buscar cliente ou insumo">
+        <Pill label="Só alertas e atenção" active={soAlerta} onClick={() => setSoAlerta((v) => !v)} />
+      </Filtros>
+      <Lista loading={loading} count={linhas.length} vazio="Nenhum insumo nos clientes ainda. Vincule máquinas ao cliente ou envie insumos por uma lista de reposição.">
+        {linhas.map((r) => (
+          <Linha key={r.key} titulo={<>{r.cliente} <span className="muted" style={{ fontWeight: 400 }}>· {r.insumo.nome}</span></>}
+            detalhe={<>{qtd(r.estoque_estimado, r.insumo.unidade)}{r.capacidade ? ` de ${qtd(r.capacidade, r.insumo.unidade)}` : ' (sem capacidade)'}
+              {r.consumo_dia ? ` · ${qtd(Math.round(r.consumo_dia * 1000) / 1000, r.insumo.unidade)}/dia ${ORIGEM[r.consumo_origem ?? ''] ?? ''}` : ''}
+              {r.dias_restantes != null ? ` · dura ~${numStr(Number(r.dias_restantes))} dias` : ''}</>}
+            extra={<div style={{ maxWidth: 260, marginTop: 4 }}><Nivel c={r} /></div>}
+            onClick={() => nav(`/clientes/${r.cliente_id}`)}
+            acoes={<>
               <IconButton icon={<ClipboardTaskListLtrRegular />} aria-label="Montar lista de reposição" variant="neutral" onClick={() => nav(`/listas?novo=1&cliente=${r.cliente_id}`)} />
               <IconButton icon={<EditRegular />} aria-label="Contagem e consumo" variant="neutral" onClick={() => setCfg(r)} />
-            </div>) },
-        ]}
-        rows={linhas as any}
-      />
-      {!loading && !(linhas).length && <div className="empty">Nenhum insumo nos clientes ainda. Vincule máquinas ao cliente ou envie insumos por uma lista de reposição.</div>}
+            </>} />
+        ))}
+      </Lista>
       {cfg && <ConfigCliente c={cfg} onClose={() => setCfg(null)} onDone={() => { setCfg(null); reload(); }} />}
     </>
   );
@@ -305,7 +293,7 @@ export function Nivel({ c }: { c: Pick<ClienteEstoque, 'percentual' | 'alerta' |
   );
 }
 
-function ConfigCliente({ c, onClose, onDone }: { c: ClienteEstoque & { insumo: Insumo; cliente: string }; onClose: () => void; onDone: () => void }) {
+export function ConfigCliente({ c, onClose, onDone }: { c: ClienteEstoque & { insumo: Insumo; cliente: string }; onClose: () => void; onDone: () => void }) {
   const u = c.insumo.unidade;
   const [contagem, setContagem] = useState('');
   const [capacidade, setCapacidade] = useState(c.capacidade != null && c.consumo_origem !== undefined ? '' : '');

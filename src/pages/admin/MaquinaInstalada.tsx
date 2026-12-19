@@ -66,7 +66,7 @@ export default function MaquinaInstalada() {
         {cm.patrimonio && <span>Patrimônio {cm.patrimonio}</span>}
         {cm.data_instalacao && <span>· instalada em {fmtData(cm.data_instalacao)}</span>}
       </span>}
-      actions={<Button variant="ghost" label="Voltar" iconLeft={<ArrowLeftRegular />} onClick={() => nav(-1)} />}>
+      back>
       <div className="stack">
         <Card bordered>
           <Card.Header title={snacks ? 'Molas desta máquina' : 'Canisters desta máquina'} />

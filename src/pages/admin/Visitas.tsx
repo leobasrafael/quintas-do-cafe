@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Badge, Select, Table } from '@simple-ds/react';
+import { Badge, Select } from '@simple-ds/react';
+import { Filtros, Linha, Lista } from '../../components/Lista';
 import { Page } from '../../components/Page';
 import { check, supabase } from '../../lib/supabase';
 import { useData } from '../../lib/useData';
@@ -21,25 +22,26 @@ export default function VisitasAdmin() {
 
   return (
     <Page title="Visitas" subtitle="Check-ins e check-outs dos colaboradores, com a distância até o cliente">
-      <div className="row" style={{ marginBottom: 16 }}>
+      <Filtros>
         <Select label="Colaborador" searchable options={(data?.repositores || []).map((r) => ({ label: r.nome, value: r.id }))} value={repositor} onChange={(v) => setRepositor((v as string) || null)} />
         <Select label="Cliente" searchable options={(data?.clientes || []).map((r) => ({ label: r.nome, value: r.id }))} value={cliente} onChange={(v) => setCliente((v as string) || null)} />
-      </div>
-      <Table bordered loading={loading} keyField="id"
-        columns={[
-          { key: 'cliente', title: 'Cliente', render: (_, v: any) => <div><div style={{ fontWeight: 600 }}>{v.clientes?.nome}</div><div className="muted small">{v.listas?.titulo || 'Visita avulsa'}</div></div> },
-          { key: 'repositor', title: 'Colaborador', render: (_, v: any) => v.profiles?.nome },
-          { key: 'checkin_em', title: 'Check-in', render: (_, v: any) => (
-            <div className="small">{dataHora(v.checkin_em)}<br />
-              {v.checkin_lat != null ? <a className="link" href={linkMapa(v.checkin_lat, v.checkin_lng)} target="_blank" rel="noreferrer">{v.checkin_distancia_m != null ? `${v.checkin_distancia_m} m do cliente` : 'ver no mapa'}</a> : <span className="muted">sem GPS</span>}
-            </div>) },
-          { key: 'checkout_em', title: 'Check-out', render: (_, v: any) => v.checkout_em ? (
-            <div className="small">{dataHora(v.checkout_em)}<br /><span className="muted">{duracao(v.checkin_em, v.checkout_em)} no cliente</span></div>
-          ) : <Badge size="sm" variant="scheme-color" label="No cliente agora" /> },
-          { key: 'local', title: 'Local', render: (_, v: any) => v.checkin_no_local == null ? <span className="muted small">—</span> : v.checkin_no_local ? <Badge size="sm" variant="success" label="No local" /> : <Badge size="sm" variant="alert" label="Fora do raio" /> },
-        ]}
-        rows={linhas}
-      />
+      </Filtros>
+      <Lista loading={loading} count={linhas.length} vazio="Nenhuma visita registrada.">
+        {linhas.map((v) => (
+          <Linha key={v.id} titulo={v.clientes?.nome}
+            detalhe={<>
+              {v.profiles?.nome} · {v.listas?.titulo || 'Visita avulsa'}<br />
+              Entrada {dataHora(v.checkin_em)}
+              {v.checkin_lat != null ? <> · <a className="link" href={linkMapa(v.checkin_lat, v.checkin_lng)} target="_blank" rel="noreferrer">{v.checkin_distancia_m != null ? `${v.checkin_distancia_m} m do cliente` : 'ver no mapa'}</a></> : ' · sem GPS'}
+              {v.checkout_em && <><br />Saída {dataHora(v.checkout_em)} · {duracao(v.checkin_em, v.checkout_em)} no cliente</>}
+            </>}
+            etiquetas={<>
+              {!v.checkout_em && <Badge size="sm" variant="scheme-color" label="No cliente agora" />}
+              {v.checkin_no_local === true && <Badge size="sm" variant="success" label="No local" />}
+              {v.checkin_no_local === false && <Badge size="sm" variant="alert" label="Fora do raio" />}
+            </>} />
+        ))}
+      </Lista>
     </Page>
   );
 }

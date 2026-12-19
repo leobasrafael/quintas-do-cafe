@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, Card, IconButton, Input, Modal, Pill, Select, Separator, Switch, Table, Text } from '@simple-ds/react';
+import { Badge, Button, Card, IconButton, Input, Modal, Pill, Select, Separator, Switch, Text } from '@simple-ds/react';
+import { Linha, Lista } from '../../components/Lista';
 import { AddRegular, ArrowLeftRegular, DeleteRegular } from '@fluentui/react-icons';
 import { Loading, Page } from '../../components/Page';
 import {
@@ -23,17 +24,17 @@ export default function Maquinas() {
   return (
     <Page title="Máquinas" subtitle="Modelos de máquina com a capacidade de cada insumo. Depois, vincule ao cliente no cadastro dele."
       actions={<Button label="Novo modelo" iconLeft={<AddRegular />} onClick={() => nav('/maquinas/novo')} />}>
-      <Table bordered loading={loading} keyField="id" hoverable onRowClick={(r: any) => nav(`/maquinas/${r.id}`)}
-        columns={[
-          { key: 'nome', title: 'Modelo', render: (_, r: any) => <div><div style={{ fontWeight: 600 }}>{r.nome}</div>{r.fabricante && <div className="muted small">{r.fabricante}</div>}</div> },
-          { key: 'tipo', title: 'Tipo', render: (v) => <Badge size="sm" variant={v === 'cafe' ? 'scheme-color' : 'neutral'} label={v === 'cafe' ? 'Café' : 'Snacks (molas)'} /> },
-          { key: 'slots', title: 'Compartimentos', render: (_, r: any) => `${r.maquina_slots.length} ${r.tipo === 'cafe' ? 'canister(s)' : 'mola(s)'}` },
-          { key: 'instaladas', title: 'Instaladas', render: (_, r: any) => r.cliente_maquinas.filter((c: any) => c.ativo).length },
-          { key: 'ativo', title: 'Situação', render: (v) => v ? <Badge size="sm" variant="success" label="Ativo" /> : <Badge size="sm" label="Inativo" /> },
-        ]}
-        rows={(data || []) as any}
-      />
-      {!loading && !((data || [])).length && <div className="empty">Nenhum modelo cadastrado. Crie um modelo de café ou de snacks (molas).</div>}
+      <Lista loading={loading} count={(data || []).length} vazio="Nenhum modelo cadastrado. Crie um modelo de café ou de snacks (molas).">
+        {(data || []).map((r) => (
+          <Linha key={r.id} titulo={r.nome} detalhe={[r.fabricante, `${r.maquina_slots.length} ${r.tipo === 'cafe' ? 'canister(s)' : 'mola(s)'}`].filter(Boolean).join(' · ')}
+            etiquetas={<>
+              <Badge size="sm" variant={r.tipo === 'cafe' ? 'scheme-color' : 'neutral'} label={r.tipo === 'cafe' ? 'Café' : 'Snacks (molas)'} />
+              {!r.ativo && <Badge size="sm" label="Inativo" />}
+            </>}
+            valor={r.cliente_maquinas.filter((c) => c.ativo).length} valorDetalhe="instaladas"
+            onClick={() => nav(`/maquinas/${r.id}`)} />
+        ))}
+      </Lista>
     </Page>
   );
 }
@@ -133,10 +134,9 @@ export function MaquinaModeloPage() {
   const opcoesInsumo = (data?.insumos || []).map((i) => ({ label: `${i.nome} (${i.unidade})`, value: i.id }));
 
   return (
-    <Page title={novo ? 'Novo modelo de máquina' : f.nome || 'Modelo de máquina'}
+    <Page back="/maquinas" title={novo ? 'Novo modelo de máquina' : f.nome || 'Modelo de máquina'}
       subtitle={f.tipo === 'cafe' ? 'Máquina de café: um canister por insumo, com a capacidade de cada um' : 'Máquina de snacks: organize bandejas e molas como na máquina'}
       actions={<>
-        <Button variant="ghost" label="Voltar" iconLeft={<ArrowLeftRegular />} onClick={() => nav('/maquinas')} />
         <Button label="Salvar modelo" onClick={async () => { let mid = ''; if (await acao(async () => { mid = await salvar(); }, 'Modelo salvo')) nav(`/maquinas/${mid}`, { replace: true }); }} />
       </>}>
       <div className="stack">

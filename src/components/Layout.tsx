@@ -6,7 +6,6 @@ import { supabase } from '../lib/supabase';
 import { debounce } from '../lib/useData';
 import { dataHora } from '../lib/format';
 import { LogoMark } from './Logo';
-import { useIsMobile } from '../lib/useIsMobile';
 import {
   AddRegular, AlertUrgentFilled, AlertUrgentRegular, BoxFilled, BoxRegular, ClipboardTaskListLtrFilled, ClipboardTaskListLtrRegular,
   HistoryFilled, HistoryRegular, HomeFilled, HomeRegular, LocationFilled, LocationRegular, PersonAddRegular,
@@ -16,12 +15,12 @@ const NAV = {
   admin: [
     { label: 'Painel', href: '/' },
     { label: 'Estoque', href: '/estoque' },
-    { label: 'Insumos', href: '/insumos' },
-    { label: 'Máquinas', href: '/maquinas' },
     { label: 'Listas', href: '/listas' },
     { label: 'Chamados', href: '/chamados' },
+    { label: 'Usuários e clientes', href: '/usuarios' },
+    { label: 'Insumos', href: '/insumos' },
+    { label: 'Máquinas', href: '/maquinas' },
     { label: 'Visitas', href: '/visitas' },
-    { label: 'Usuários', href: '/usuarios' },
   ],
   repositor: [
     { label: 'Minhas listas', href: '/' },
@@ -95,7 +94,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const { profile, sair } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const mobile = useIsMobile();
   const ref = useRef<HTMLDivElement>(null);
   const papel = profile?.papel ?? 'cliente';
   const nav = NAV[papel];
@@ -133,7 +131,7 @@ export function Layout({ children }: { children: ReactNode }) {
           logo={<LogoMark />}
           logoHref="/"
           logoLabel="Quintas do Café"
-          navItems={mobile ? [] : nav}
+          navItems={[]}
           activeNav={ativo}
           showNavButton={false}
           showFAQs={false}
@@ -141,15 +139,15 @@ export function Layout({ children }: { children: ReactNode }) {
           notifications={notifications}
           onClearNotifications={limpar}
           user={{ name: profile?.nome || profile?.email || '', company: papel === 'admin' ? 'Administrador' : papel === 'repositor' ? 'Colaborador' : 'Cliente' }}
-          profileMenuItems={mobile ? extras.map((n) => ({ label: n.label, onClick: () => navigate(n.href) })) : []}
+          profileMenuItems={extras.map((n) => ({ label: n.label, onClick: () => navigate(n.href) }))}
           onLogout={sair}
           logoutLabel="Sair"
           bordered
         />
       </div>
-      <main className={`app-main${mobile ? ' com-barra' : ''}`}>{children}</main>
+      <main className="app-main com-barra">{children}</main>
 
-      {mobile && (
+      {(
         <>
           {quick && <div className="quick-overlay" onClick={() => setQuick(false)} />}
           <div className={`quick-menu${quick ? ' open' : ''}`} role="menu" aria-hidden={!quick}>
