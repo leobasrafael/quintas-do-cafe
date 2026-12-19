@@ -99,3 +99,48 @@ a.link { color: var(--color-primary-60); }
 .quick-menu-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--color-primary-10); color: var(--color-primary-60); }
 .quick-menu-icon svg { width: 22px; height: 22px; }
 .com-barra .sticky-bottom { bottom: calc(var(--bottom-nav-height) + var(--nav-float-gap) + env(safe-area-inset-bottom)); }
+
+/* ── Nível de estoque ── */
+.nivel { display: flex; align-items: center; gap: var(--spacing-2); min-width: 120px; }
+.nivel .progress { flex: 1; }
+
+/* ── Organizador de molas (máquinas de snacks) ── */
+.grade { display: flex; flex-direction: column; gap: 6px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.bandeja { display: grid; grid-template-columns: 92px 1fr; gap: 6px; min-width: 560px; }
+.bandeja-rotulo { border-radius: var(--radius-md); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; font-weight: 700; font-size: 14px; color: #3b2a20; text-align: center; }
+.bandeja-rotulo .bandeja-acoes { display: flex; gap: 2px; }
+.bandeja-rotulo button { border: 0; background: rgba(255,255,255,.7); border-radius: 6px; width: 26px; height: 26px; cursor: pointer; font-size: 16px; line-height: 1; color: #3b2a20; }
+.bandeja-rotulo small { font-weight: 500; font-size: 12px; opacity: .8; }
+.molas { display: grid; gap: 6px; }
+.mola { position: relative; min-height: 92px; border: 1.5px solid var(--color-neutral-30); border-radius: var(--radius-md); background: var(--color-neutral-00); display: flex; flex-direction: column; overflow: hidden; cursor: pointer; text-align: center; padding: 0; font: inherit; color: inherit; transition: border-color .15s, box-shadow .15s; }
+.mola:hover, .mola:focus-visible { border-color: var(--color-primary-50); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary-50) 25%, transparent); outline: none; }
+.mola[disabled] { cursor: default; }
+.mola[disabled]:hover { border-color: var(--color-neutral-30); box-shadow: none; }
+.mola-cap { position: absolute; top: 4px; right: 6px; font-size: 13px; font-weight: 700; color: var(--color-neutral-70); }
+.mola-cap small { font-weight: 500; }
+.mola-nome { flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px 6px 6px; font-size: 13px; line-height: 1.2; word-break: break-word; }
+.mola-nome.vazio { color: var(--color-neutral-50); font-style: italic; }
+.mola-rodape { display: flex; height: 24px; }
+.mola-codigo { background: #7a7a7a; color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; padding: 0 8px; min-width: 36px; }
+.mola-faixa { flex: 1; background: color-mix(in srgb, var(--color-success-50) 55%, #fff); }
+.mola.sem-produto .mola-faixa { background: var(--color-neutral-20); }
+.mola.defeito { background: #fff4b8; border-color: #e0c200; }
+.mola.defeito .mola-faixa { background: #e0c200; }
+.mola.selecionada { border-color: var(--color-primary-60); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary-50) 35%, transparent); }
+.grade-legenda { display: flex; gap: var(--spacing-4); flex-wrap: wrap; font-size: 13px; color: var(--color-neutral-60); margin-top: var(--spacing-2); }
+.grade-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.grade-legenda i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+.canisters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--spacing-3); }
+.canister { border: 1.5px solid var(--color-neutral-30); border-radius: var(--radius-md); padding: var(--spacing-3); background: var(--color-neutral-00); display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.canister:hover { border-color: var(--color-primary-50); }
+.canister[disabled] { cursor: default; }
+.canister .pos { font-size: 12px; color: var(--color-neutral-60); text-transform: uppercase; letter-spacing: .04em; }
+.canister .prod { font-weight: 600; }
+.maq-card { border: 1px solid var(--color-neutral-20); border-radius: var(--radius-md); padding: var(--spacing-3); display: flex; gap: var(--spacing-3); align-items: center; }
+.item-dica { font-size: 13px; color: var(--color-neutral-60); margin: 2px 0 6px 4px; }
+.item-dica.aviso { color: var(--color-error-50); }
+
+.resumo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 16px; }
+.resumo-item { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--color-neutral-20); font-size: 14px; }
+.resumo-item span:first-child { font-weight: 600; }
+@media (max-width: 799px) { .bandeja { grid-template-columns: 72px 1fr; } }

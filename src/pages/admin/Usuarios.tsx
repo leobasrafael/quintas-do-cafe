@@ -5,6 +5,7 @@ import { AddRegular, LocationRegular } from '@fluentui/react-icons';
 import { Page } from '../../components/Page';
 import { Painel } from '../../components/Painel';
 import { ItensEditor, type ItemEdit } from '../../components/ItensEditor';
+import { MaquinasCliente } from '../../components/MaquinasCliente';
 import { adminUsuarios, check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
 import { num, numStr, qtd } from '../../lib/format';
@@ -76,7 +77,7 @@ export default function Usuarios() {
       id: c.id, nome: c.nome, documento: c.documento || '', contato: c.contato || '', telefone: c.telefone || '', email: c.email || '',
       endereco: c.endereco || '', observacoes: c.observacoes || '', ativo: c.ativo,
       coords: c.latitude != null ? `${c.latitude}, ${c.longitude}` : '', raio: String(c.raio_checkin_m),
-      itens: (data?.padrao || []).filter((p) => p.cliente_id === c.id).map((p) => ({ insumo_id: p.insumo_id, quantidade: numStr(p.quantidade_padrao) })),
+      itens: (data?.padrao || []).filter((p) => p.cliente_id === c.id && Number(p.quantidade_padrao) > 0).map((p) => ({ insumo_id: p.insumo_id, quantidade: numStr(p.quantidade_padrao) })),
       acesso: login ? { id: login.id, email: login.email || '', senha: '', ativo: login.ativo } : { email: '', senha: '', ativo: true },
     } });
   }
@@ -128,8 +129,10 @@ export default function Usuarios() {
     if (id) check(await supabase.from('clientes').update(payload).eq('id', id));
     else id = (check(await supabase.from('clientes').insert(payload).select('id').single()) as { id: string }).id;
     const itens = f.itens.filter((i) => i.insumo_id && num(i.quantidade) > 0);
-    check(await supabase.from('cliente_insumos').delete().eq('cliente_id', id));
-    if (itens.length) check(await supabase.from('cliente_insumos').insert(itens.map((i) => ({ cliente_id: id, insumo_id: i.insumo_id, quantidade_padrao: num(i.quantidade) }))));
+    // só mexe na quantidade padrão: estoque e consumo do cliente ficam como estão
+    const antes = (data?.padrao || []).filter((p) => p.cliente_id === id && Number(p.quantidade_padrao) > 0 && !itens.some((i) => i.insumo_id === p.insumo_id));
+    if (antes.length) check(await supabase.from('cliente_insumos').update({ quantidade_padrao: 0 }).eq('cliente_id', id).in('insumo_id', antes.map((p) => p.insumo_id)));
+    if (itens.length) check(await supabase.from('cliente_insumos').upsert(itens.map((i) => ({ cliente_id: id, insumo_id: i.insumo_id, quantidade_padrao: num(i.quantidade) })), { onConflict: 'cliente_id,insumo_id' }));
     if (a.id) {
       await adminUsuarios({ acao: 'atualizar', id: a.id, nome: payload.nome, email: a.email.trim(), senha: a.senha || undefined, ativo: a.ativo && f.ativo, papel: 'cliente', cliente_id: id });
     } else if (a.email.trim()) {
@@ -255,6 +258,10 @@ function FormClienteCampos({ f, onChange, onPerfil, insumos, novo }: { f: FormCl
         {c && <a className="link small" href={linkMapa(c[0], c[1])} target="_blank" rel="noreferrer">Ver no mapa</a>}
       </div>
       <Input label="Raio aceito no check-in (metros)" value={f.raio} onChange={(e) => set({ raio: e.target.value })} width="fill" />
+
+      <Separator />
+      <Text as="h3" variant="titleSm">Máquinas</Text>
+      {f.id ? <MaquinasCliente clienteId={f.id} /> : <Text as="p" variant="bodySm">Salve o cliente para vincular máquinas (locação ou comodato).</Text>}
 
       <Separator />
       <Text as="h3" variant="titleSm">Insumos que este cliente recebe</Text>

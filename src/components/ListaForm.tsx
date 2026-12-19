@@ -4,8 +4,8 @@ import { Painel } from './Painel';
 import { ItensEditor, type ItemEdit } from './ItensEditor';
 import { check, supabase } from '../lib/supabase';
 import { acao } from '../lib/useData';
-import { num, numStr } from '../lib/format';
-import type { Cliente, ClienteInsumo, Insumo, Lista, ListaItem, Profile } from '../lib/types';
+import { dataISO, num, numStr, pct, qtd } from '../lib/format';
+import type { Cliente, ClienteEstoque, ClienteInsumo, EstoqueColaborador, Insumo, Lista, ListaItem, Profile } from '../lib/types';
 
 export interface ListaFormData {
   id?: string; titulo: string; tipo: 'reposicao' | 'compra'; cliente_id: string | null; repositor_id: string | null;
@@ -20,19 +20,47 @@ export const listaParaForm = (l: Lista, itens: ListaItem[]): ListaFormData => ({
   itens: itens.map((i) => ({ insumo_id: i.insumo_id, quantidade: numStr(i.quantidade) })),
 });
 
-const dataISO = (s: string) => {
-  const m = s.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
-};
 
-export function ListaForm({ inicial, insumos, clientes, repositores, padrao, onClose, onSaved }: {
+const arred = (n: number, unidade: string) => (unidade === 'un' ? Math.ceil(n) : Math.ceil(n * 100) / 100);
+
+export function ListaForm({ inicial, insumos, clientes, repositores, padrao, noCliente = [], porColaborador = [], sugerir, onClose, onSaved }: {
   inicial: ListaFormData; insumos: Insumo[]; clientes: Pick<Cliente, 'id' | 'nome'>[]; repositores: Profile[]; padrao: ClienteInsumo[];
+  noCliente?: ClienteEstoque[]; porColaborador?: EstoqueColaborador[]; sugerir?: boolean;
   onClose: () => void; onSaved: (id: string) => void;
 }) {
-  const [f, setF] = useState<ListaFormData>(inicial);
+  const [f, setF] = useState<ListaFormData>(() => (sugerir && inicial.cliente_id ? { ...inicial, itens: sugestaoCliente(inicial.cliente_id) } : inicial));
+
+  function sugestaoCliente(clienteId: string): ItemEdit[] {
+    return noCliente.filter((c) => c.cliente_id === clienteId && Number(c.sugestao_envio) > 0).flatMap((c) => {
+      const ins = insumos.find((i) => i.id === c.insumo_id);
+      return ins?.ativo ? [{ insumo_id: c.insumo_id, quantidade: numStr(arred(Number(c.sugestao_envio), ins.unidade)) }] : [];
+    });
+  }
+  const juntaItens = (novos: ItemEdit[]) => setF((x) => ({ ...x, itens: [...x.itens.filter((i) => i.insumo_id && !novos.some((n) => n.insumo_id === i.insumo_id)), ...novos] }));
+  function sugerirCompra() {
+    juntaItens(insumos.filter((i) => i.ativo && Number(i.estoque_minimo) > 0 && Number(i.estoque_atual) <= Number(i.estoque_minimo))
+      .map((i) => ({ insumo_id: i.id, quantidade: numStr(arred(Math.max(2 * Number(i.estoque_minimo) - Number(i.estoque_atual), Number(i.estoque_minimo)), i.unidade)) })));
+  }
+
+  const comColab = (insumoId: string) => Number(porColaborador.find((e) => e.colaborador_id === f.repositor_id && e.insumo_id === insumoId)?.quantidade ?? 0);
+  function dica(insumoId: string, quantidade: string) {
+    const ins = insumos.find((i) => i.id === insumoId);
+    if (!ins) return undefined;
+    const u = ins.unidade;
+    if (f.tipo === 'compra') return `No depósito: ${qtd(ins.estoque_atual, u)} · mínimo ${qtd(ins.estoque_minimo, u)}`;
+    const partes: string[] = [];
+    const c = noCliente.find((x) => x.cliente_id === f.cliente_id && x.insumo_id === insumoId);
+    if (c) partes.push(`No cliente: ${qtd(c.estoque_estimado, u)}${c.capacidade ? ` de ${qtd(c.capacidade, u)} (${pct(c.percentual)})` : ''}`);
+    const colab = f.repositor_id ? comColab(insumoId) : 0;
+    const disp = Number(ins.estoque_atual) + Math.max(0, colab);
+    partes.push(`Disponível: ${qtd(ins.estoque_atual, u)} no depósito${f.repositor_id ? ` + ${qtd(colab, u)} com o colaborador` : ''}`);
+    const n = num(quantidade);
+    if (n > disp) partes.push(`⚠ faltam ${qtd(Math.round((n - disp) * 1000) / 1000, u)}`);
+    return partes.join(' · ');
+  }
 
   function usarPadrao() {
-    const itens = padrao.filter((p) => p.cliente_id === f.cliente_id).map((p) => ({ insumo_id: p.insumo_id, quantidade: numStr(p.quantidade_padrao) }));
+    const itens = padrao.filter((p) => p.cliente_id === f.cliente_id && Number(p.quantidade_padrao) > 0).map((p) => ({ insumo_id: p.insumo_id, quantidade: numStr(p.quantidade_padrao) }));
     const existentes = f.itens.filter((i) => i.insumo_id && !itens.some((n) => n.insumo_id === i.insumo_id));
     setF({ ...f, itens: [...existentes, ...itens] });
   }
@@ -70,7 +98,7 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, onC
     return id!;
   }
 
-  const temPadrao = !!f.cliente_id && padrao.some((p) => p.cliente_id === f.cliente_id);
+  const temPadrao = !!f.cliente_id && padrao.some((p) => p.cliente_id === f.cliente_id && Number(p.quantidade_padrao) > 0);
 
   return (
     <Painel onClose={onClose} title={f.id ? 'Editar lista' : 'Nova lista'}
@@ -96,9 +124,15 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, onC
         <Separator />
         <div className="row-between">
           <Text as="h3" variant="titleSm">Itens</Text>
-          {temPadrao && <Button variant="link" label="Usar insumos padrão do cliente" onClick={usarPadrao} />}
+          <div className="row" style={{ gap: 4 }}>
+            {f.tipo === 'reposicao' && f.cliente_id && noCliente.some((c) => c.cliente_id === f.cliente_id && Number(c.sugestao_envio) > 0) &&
+              <Button variant="link" label="Completar até a capacidade" onClick={() => juntaItens(sugestaoCliente(f.cliente_id!))} />}
+            {f.tipo === 'reposicao' && temPadrao && <Button variant="link" label="Usar quantidade padrão" onClick={usarPadrao} />}
+            {f.tipo === 'compra' && <Button variant="link" label="Sugerir o que está abaixo do mínimo" onClick={sugerirCompra} />}
+          </div>
         </div>
-        <ItensEditor itens={f.itens} onChange={(itens) => setF({ ...f, itens })} insumos={insumos} />
+        <Text as="p" variant="bodySm">{f.tipo === 'compra' ? 'Escolha cada item e quanto comprar.' : 'Escolha cada item e quanto enviar. Embaixo de cada item aparece quanto o cliente tem e quanto há disponível.'}</Text>
+        <ItensEditor itens={f.itens} onChange={(itens) => setF({ ...f, itens })} insumos={insumos} dica={dica} />
         <Separator />
         <Input type="textbox" label="Observações para o colaborador" value={f.observacoes} onChange={(e) => setF({ ...f, observacoes: e.target.value })} width="fill" />
       </div>

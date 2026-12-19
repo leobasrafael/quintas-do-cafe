@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Pill, Select, Table } from '@simple-ds/react';
 import { AddRegular } from '@fluentui/react-icons';
 import { Page } from '../../components/Page';
@@ -24,8 +24,9 @@ export default function Listas() {
   });
   const [status, setStatus] = useState<StatusLista | 'abertas' | 'todas'>('abertas');
   const [repositor, setRepositor] = useState<string | null>(null);
-  const [nova, setNova] = useState(false);
-  useNovo(() => setNova(true));
+  const [params] = useSearchParams();
+  const [nova, setNova] = useState<string | null | false>(false);
+  useNovo(() => setNova(params.get('cliente')), !!data);
 
   const linhas = useMemo(() => (data?.listas || []).filter((l) =>
     (status === 'todas' || (status === 'abertas' ? ['pendente', 'em_andamento'].includes(l.status) : l.status === status)) &&
@@ -33,7 +34,7 @@ export default function Listas() {
 
   return (
     <Page title="Listas" subtitle="Monte listas de reposição ou compra e delegue a um colaborador"
-      actions={<Button label="Nova lista" iconLeft={<AddRegular />} onClick={() => setNova(true)} />}>
+      actions={<Button label="Nova lista" iconLeft={<AddRegular />} onClick={() => setNova(null)} />}>
       <div className="row" style={{ marginBottom: 16 }}>
         {(['abertas', 'pendente', 'em_andamento', 'concluida', 'cancelada', 'todas'] as const).map((s) => (
           <Pill key={s} label={s === 'abertas' ? 'Abertas' : s === 'todas' ? 'Todas' : STATUS_LISTA[s].label} active={status === s} onClick={() => setStatus(s)} />
@@ -54,8 +55,8 @@ export default function Listas() {
         ]}
         rows={linhas as any}
       />
-      {nova && data && (
-        <ListaForm inicial={listaVazia()} {...data.cad} onClose={() => setNova(false)} onSaved={(id) => { setNova(false); reload(); nav(`/listas/${id}`); }} />
+      {nova !== false && data && (
+        <ListaForm inicial={{ ...listaVazia(), cliente_id: nova }} sugerir={!!nova} {...data.cad} onClose={() => setNova(false)} onSaved={(id) => { setNova(false); reload(); nav(`/listas/${id}`); }} />
       )}
     </Page>
   );

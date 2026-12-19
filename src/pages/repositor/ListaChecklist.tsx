@@ -16,11 +16,11 @@ export default function ListaChecklist() {
   const nav = useNavigate();
   const { data, loading, reload, setData } = useData(async () => {
     const [l, it] = await Promise.all([
-      supabase.from('listas').select('*, clientes(nome, endereco, latitude, longitude)').eq('id', id).single(),
+      supabase.from('listas').select('*, clientes(nome, endereco, latitude, longitude, cliente_maquinas(id, ativo, maquina_modelos(nome, tipo)))').eq('id', id).single(),
       supabase.from('lista_itens').select('*, insumos(nome, unidade)').eq('lista_id', id),
     ]);
     const itens = (check(it) as Item[]).sort((a, b) => a.insumos.nome.localeCompare(b.insumos.nome));
-    return { lista: check(l) as Lista & { clientes: { nome: string; endereco: string | null; latitude: number | null; longitude: number | null } | null }, itens };
+    return { lista: check(l) as Lista & { clientes: { nome: string; endereco: string | null; latitude: number | null; longitude: number | null; cliente_maquinas?: { id: string; ativo: boolean; maquina_modelos: { nome: string; tipo: string } | null }[] } | null }, itens };
   }, [id]);
   const [falta, setFalta] = useState<Item | null>(null);
   const [ajuste, setAjuste] = useState<Item | null>(null);
@@ -58,6 +58,9 @@ export default function ListaChecklist() {
         <div className="row"><Badge label={STATUS_LISTA[l.status].label} variant={STATUS_LISTA[l.status].variant} />
           {l.clientes?.endereco && <a className="link small" target="_blank" rel="noreferrer"
             href={l.clientes.latitude != null ? `https://www.google.com/maps/dir/?api=1&destination=${l.clientes.latitude},${l.clientes.longitude}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.clientes.endereco)}`}>Como chegar</a>}
+          {(l.clientes?.cliente_maquinas || []).filter((m) => m.ativo).map((m) => (
+            <Button key={m.id} variant="ghost" size="md" label={`Ver ${m.maquina_modelos?.tipo === 'snacks' ? 'molas' : 'canisters'}: ${m.maquina_modelos?.nome ?? 'máquina'}`} onClick={() => nav(`/maquinas/instalada/${m.id}`)} />
+          ))}
         </div>
         {l.observacoes && <Alert variant="info" message={l.observacoes} />}
         {l.cliente_id && l.clientes && editavel && <VisitaControle clienteId={l.cliente_id} clienteNome={l.clientes.nome} listaId={l.id} onChange={reload} />}

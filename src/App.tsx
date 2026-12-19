@@ -10,6 +10,10 @@ import Listas from './pages/admin/Listas';
 import ListaAdmin from './pages/admin/ListaAdmin';
 import ChamadosAdmin from './pages/admin/Chamados';
 import VisitasAdmin from './pages/admin/Visitas';
+import Estoque from './pages/admin/Estoque';
+import Maquinas, { MaquinaModeloPage } from './pages/admin/Maquinas';
+import MaquinaInstalada from './pages/admin/MaquinaInstalada';
+import MeuEstoque from './pages/repositor/MeuEstoque';
 import MinhasListas from './pages/repositor/MinhasListas';
 import ListaChecklist from './pages/repositor/ListaChecklist';
 import CheckinAvulso from './pages/repositor/CheckinAvulso';
@@ -58,6 +62,10 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/insumos" element={<Insumos />} />
+          <Route path="/estoque" element={<Estoque />} />
+          <Route path="/maquinas" element={<Maquinas />} />
+          <Route path="/maquinas/instalada/:id" element={<MaquinaInstalada />} />
+          <Route path="/maquinas/:id" element={<MaquinaModeloPage />} />
           <Route path="/clientes" element={<Navigate to="/usuarios?perfil=cliente" replace />} />
           <Route path="/usuarios" element={<Usuarios />} />
           <Route path="/listas" element={<Listas />} />
@@ -72,6 +80,8 @@ export default function App() {
           <Route path="/" element={<MinhasListas />} />
           <Route path="/lista/:id" element={<ListaChecklist />} />
           <Route path="/checkin" element={<CheckinAvulso />} />
+          <Route path="/meu-estoque" element={<MeuEstoque />} />
+          <Route path="/maquinas/instalada/:id" element={<MaquinaInstalada />} />
           <Route path="/meus-chamados" element={<MeusChamados />} />
           <Route path="/minhas-visitas" element={<MinhasVisitas />} />
           <Route path="*" element={<Navigate to="/" replace />} />

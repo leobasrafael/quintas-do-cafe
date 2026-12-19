@@ -55,3 +55,19 @@ export const PAPEIS = [
   { value: 'cliente', label: 'Cliente' },
 ];
 export const nomePapel = (p: string | null) => (p === 'admin' ? 'Administrador' : p === 'repositor' ? 'Colaborador' : p === 'cliente' ? 'Cliente' : 'Sem papel');
+
+export const CONTRATOS = [
+  { value: 'comodato', label: 'Comodato' },
+  { value: 'locacao', label: 'Locação' },
+];
+export const TIPOS_MAQUINA = [
+  { value: 'cafe', label: 'Café (canisters)' },
+  { value: 'snacks', label: 'Snacks (molas)' },
+];
+export const pct = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(Number(n) * 100)}%`);
+/** dd/mm/aaaa -> aaaa-mm-dd (ou null) */
+export const dataISO = (s: string) => {
+  const m = s.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+};
+export const dataBR = (s: string | null | undefined) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '');

@@ -15,7 +15,9 @@ import {
 const NAV = {
   admin: [
     { label: 'Painel', href: '/' },
-    { label: 'Estoque', href: '/insumos' },
+    { label: 'Estoque', href: '/estoque' },
+    { label: 'Insumos', href: '/insumos' },
+    { label: 'Máquinas', href: '/maquinas' },
     { label: 'Listas', href: '/listas' },
     { label: 'Chamados', href: '/chamados' },
     { label: 'Visitas', href: '/visitas' },
@@ -24,6 +26,7 @@ const NAV = {
   repositor: [
     { label: 'Minhas listas', href: '/' },
     { label: 'Check-in', href: '/checkin' },
+    { label: 'Meu estoque', href: '/meu-estoque' },
     { label: 'Chamados', href: '/meus-chamados' },
     { label: 'Minhas visitas', href: '/minhas-visitas' },
   ],
@@ -44,14 +47,29 @@ function useNotificacoesAdmin(ativo: boolean) {
     let vivo = true;
     async function carrega() {
       const semana = new Date(Date.now() - 7 * 864e5).toISOString();
-      const [ch, falt] = await Promise.all([
+      const [ch, falt, acab] = await Promise.all([
         supabase.from('chamados').select('id, created_at, descricao, clientes(nome)').eq('status', 'aberto').order('created_at', { ascending: false }).limit(20),
         supabase.from('lista_itens').select('id, atualizado_em, observacao, insumos(nome), listas(titulo)').eq('status', 'nao_encontrado').gte('atualizado_em', semana).order('atualizado_em', { ascending: false }).limit(20),
+        supabase.from('v_cliente_estoque').select('cliente_id, insumo_id, percentual, estoque_em').eq('alerta', true).limit(20),
       ]);
       if (!vivo) return;
       const n: Notif[] = [];
       (ch.data || []).forEach((c: any) => n.push({ id: 'c' + c.id, title: `Chamado de emergência: ${c.clientes?.nome ?? ''}`, description: c.descricao || undefined, time: dataHora(c.created_at) }));
       (falt.data || []).forEach((i: any) => n.push({ id: 'f' + i.id, title: `Não encontrado: ${i.insumos?.nome ?? ''}`, description: `${i.listas?.titulo ?? ''}${i.observacao ? ' — ' + i.observacao : ''}`, time: dataHora(i.atualizado_em) }));
+      if ((acab.data || []).length) {
+        const ids = [...new Set((acab.data || []).map((a: any) => a.cliente_id))];
+        const [cl, ins] = await Promise.all([
+          supabase.from('clientes').select('id, nome').in('id', ids),
+          supabase.from('insumos').select('id, nome').in('id', (acab.data || []).map((a: any) => a.insumo_id)),
+        ]);
+        if (!vivo) return;
+        (acab.data || []).forEach((a: any) => n.unshift({
+          id: `a${a.cliente_id}${a.insumo_id}${a.estoque_em}`,
+          title: `Abastecer: ${(cl.data || []).find((c: any) => c.id === a.cliente_id)?.nome ?? ''}`,
+          description: `${(ins.data || []).find((i: any) => i.id === a.insumo_id)?.nome ?? ''} em ${Math.round(Number(a.percentual) * 100)}% da capacidade`,
+          time: 'agora',
+        }));
+      }
       setItens(n);
     }
     carrega();
@@ -178,7 +196,7 @@ function ItemBarra({ item, ativo, onClick }: { item: ItemNav; ativo: boolean; on
 const BARRA: Record<'admin' | 'repositor' | 'cliente', ItemNav[]> = {
   admin: [
     { label: 'Painel', href: '/', icon: <HomeRegular />, iconAtivo: <HomeFilled /> },
-    { label: 'Estoque', href: '/insumos', icon: <BoxRegular />, iconAtivo: <BoxFilled /> },
+    { label: 'Estoque', href: '/estoque', icon: <BoxRegular />, iconAtivo: <BoxFilled /> },
     { label: 'Listas', href: '/listas', icon: <ClipboardTaskListLtrRegular />, iconAtivo: <ClipboardTaskListLtrFilled /> },
     { label: 'Chamados', href: '/chamados', icon: <AlertUrgentRegular />, iconAtivo: <AlertUrgentFilled /> },
   ],
@@ -199,6 +217,7 @@ const ACOES: Record<'admin' | 'repositor' | 'cliente', { label: string; href: st
     { label: 'Nova lista', href: '/listas?novo=1', icon: <ClipboardTaskListLtrRegular /> },
     { label: 'Novo chamado', href: '/chamados?novo=1', icon: <AlertUrgentRegular /> },
     { label: 'Novo insumo', href: '/insumos?novo=1', icon: <BoxRegular /> },
+    { label: 'Novo modelo de máquina', href: '/maquinas/novo', icon: <BoxRegular /> },
     { label: 'Novo usuário ou cliente', href: '/usuarios?novo=repositor', icon: <PersonAddRegular /> },
   ],
   repositor: [
