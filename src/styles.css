@@ -189,3 +189,4 @@ button.linha-corpo:focus-visible { outline: 2px solid var(--color-primary-50); o
 .avatar-ini { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--color-neutral-20); color: var(--color-neutral-80); }
 .avatar-ini.admin { background: color-mix(in srgb, var(--color-primary-50) 22%, #fff); color: var(--color-primary-70); }
 .avatar-ini.cliente { background: #e7efe3; color: #35502b; }
+.vai-em { margin-top: 4px; font-size: 13px; color: var(--color-primary-70); background: color-mix(in srgb, var(--color-primary-50) 8%, transparent); border-radius: 6px; padding: 2px 8px; display: inline-block; margin-right: 6px; }

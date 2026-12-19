@@ -10,7 +10,18 @@ import './styles.css';
 
 configureSds({ theme: 'light', colorScheme: 'wood', radius: 'medium', font: 'source-sans' });
 const DEMO = import.meta.env.MODE === 'demo';
-if (!DEMO) registerSW({ immediate: true });
+if (!DEMO) {
+  // Procura versão nova ao abrir, a cada minuto e sempre que o app volta para a frente
+  registerSW({
+    immediate: true,
+    onRegisteredSW(_url, reg) {
+      if (!reg) return;
+      const checar = () => { if (navigator.onLine) reg.update().catch(() => undefined); };
+      setInterval(checar, 60_000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checar(); });
+    },
+  });
+}
 const Router = DEMO ? MemoryRouter : BrowserRouter;
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

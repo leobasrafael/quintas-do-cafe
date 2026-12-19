@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input, Pill, Select, Separator, Text } from '@simple-ds/react';
+import { Alert, Button, Input, Pill, Select, Separator, Text } from '@simple-ds/react';
 import { Painel } from './Painel';
 import { ItensEditor, type ItemEdit } from './ItensEditor';
 import { check, supabase } from '../lib/supabase';
@@ -23,9 +23,9 @@ export const listaParaForm = (l: Lista, itens: ListaItem[]): ListaFormData => ({
 
 const arred = (n: number, unidade: string) => (unidade === 'un' ? Math.ceil(n) : Math.ceil(n * 100) / 100);
 
-export function ListaForm({ inicial, insumos, clientes, repositores, padrao, noCliente = [], porColaborador = [], sugerir, onClose, onSaved }: {
+export function ListaForm({ inicial, insumos, clientes, repositores, padrao, noCliente = [], porColaborador = [], contratos = [], sugerir, onClose, onSaved }: {
   inicial: ListaFormData; insumos: Insumo[]; clientes: Pick<Cliente, 'id' | 'nome'>[]; repositores: Profile[]; padrao: ClienteInsumo[];
-  noCliente?: ClienteEstoque[]; porColaborador?: EstoqueColaborador[]; sugerir?: boolean;
+  noCliente?: ClienteEstoque[]; porColaborador?: EstoqueColaborador[]; contratos?: { cliente_id: string; contrato: string; ativo: boolean }[]; sugerir?: boolean;
   onClose: () => void; onSaved: (id: string) => void;
 }) {
   const [f, setF] = useState<ListaFormData>(() => (sugerir && inicial.cliente_id ? { ...inicial, itens: sugestaoCliente(inicial.cliente_id) } : inicial));
@@ -98,6 +98,8 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, noC
     return id!;
   }
 
+  const maqsCliente = contratos.filter((c) => c.cliente_id === f.cliente_id && c.ativo);
+  const soLocacao = f.tipo === 'reposicao' && maqsCliente.length > 0 && maqsCliente.every((c) => c.contrato === 'locacao');
   const temPadrao = !!f.cliente_id && padrao.some((p) => p.cliente_id === f.cliente_id && Number(p.quantidade_padrao) > 0);
 
   return (
@@ -117,6 +119,7 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, noC
         <Input label="Título (opcional)" value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} width="fill" hint="Se vazio, usamos o tipo e o nome do cliente" />
         <Select trigger="input" label={f.tipo === 'compra' ? 'Cliente (opcional)' : 'Cliente'} width="fill" searchable options={clientes.map((c) => ({ label: c.nome, value: c.id }))}
           value={f.cliente_id} onChange={(v) => setF({ ...f, cliente_id: (v as string) || null })} />
+        {soLocacao && <Alert variant="alert" message="Este cliente só tem máquina em locação: o insumo é por conta dele e o colaborador não vê essa máquina." />}
         <Select trigger="input" label="Colaborador responsável" width="fill" searchable
           options={repositores.map((r) => ({ label: r.nome || r.email || '', value: r.id }))}
           value={f.repositor_id} onChange={(v) => setF({ ...f, repositor_id: (v as string) || null })} />

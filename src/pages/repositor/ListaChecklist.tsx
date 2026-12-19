@@ -10,17 +10,39 @@ import { data as fmtData, num, numStr, qtd, STATUS_LISTA } from '../../lib/forma
 import type { Lista, ListaItem, StatusItem } from '../../lib/types';
 
 type Item = ListaItem & { insumos: { nome: string; unidade: string } };
+type Maq = {
+  id: string; ativo: boolean;
+  maquina_modelos: { nome: string; tipo: string; maquina_slots: { id: string; posicao: string; insumo_id: string | null; capacidade: number; bandeja: number | null; coluna: number | null }[] } | null;
+  cliente_maquina_slots: { slot_id: string; insumo_id: string | null; defeito: boolean }[];
+};
+
+/** Onde cada insumo vai nas máquinas do cliente (só comodato aparece para o colaborador). */
+function ondeVai(maqs: Maq[]) {
+  const m = new Map<string, { maquina: string; tipo: string; posicoes: string[]; cap: number }[]>();
+  maqs.filter((x) => x.ativo && x.maquina_modelos).forEach((x) => {
+    const por = new Map<string, { posicoes: string[]; cap: number }>();
+    [...(x.maquina_modelos!.maquina_slots || [])].sort((a, b) => ((a.bandeja ?? 0) - (b.bandeja ?? 0)) || ((a.coluna ?? 0) - (b.coluna ?? 0))).forEach((s) => {
+      const o = (x.cliente_maquina_slots || []).find((c) => c.slot_id === s.id);
+      const iid = o?.insumo_id ?? s.insumo_id;
+      if (!iid || o?.defeito) return;
+      const e = por.get(iid) ?? { posicoes: [], cap: 0 };
+      e.posicoes.push(s.posicao); e.cap += Number(s.capacidade || 0); por.set(iid, e);
+    });
+    por.forEach((v, iid) => m.set(iid, [...(m.get(iid) ?? []), { maquina: x.maquina_modelos!.nome, tipo: x.maquina_modelos!.tipo, ...v }]));
+  });
+  return m;
+}
 
 export default function ListaChecklist() {
   const { id } = useParams();
   const nav = useNavigate();
   const { data, loading, reload, setData } = useData(async () => {
     const [l, it] = await Promise.all([
-      supabase.from('listas').select('*, clientes(nome, endereco, latitude, longitude, cliente_maquinas(id, ativo, maquina_modelos(nome, tipo)))').eq('id', id).single(),
+      supabase.from('listas').select('*, clientes(nome, endereco, latitude, longitude, cliente_maquinas(id, ativo, maquina_modelos(nome, tipo, maquina_slots(id, posicao, insumo_id, capacidade, bandeja, coluna)), cliente_maquina_slots(slot_id, insumo_id, defeito)))').eq('id', id).single(),
       supabase.from('lista_itens').select('*, insumos(nome, unidade)').eq('lista_id', id),
     ]);
     const itens = (check(it) as Item[]).sort((a, b) => a.insumos.nome.localeCompare(b.insumos.nome));
-    return { lista: check(l) as Lista & { clientes: { nome: string; endereco: string | null; latitude: number | null; longitude: number | null; cliente_maquinas?: { id: string; ativo: boolean; maquina_modelos: { nome: string; tipo: string } | null }[] } | null }, itens };
+    return { lista: check(l) as Lista & { clientes: { nome: string; endereco: string | null; latitude: number | null; longitude: number | null; cliente_maquinas?: Maq[] } | null }, itens };
   }, [id]);
   const [falta, setFalta] = useState<Item | null>(null);
   const [ajuste, setAjuste] = useState<Item | null>(null);
@@ -32,6 +54,7 @@ export default function ListaChecklist() {
   const editavel = l.status === 'pendente' || l.status === 'em_andamento';
   const feitos = itens.filter((i) => i.status !== 'pendente').length;
   const faltas = itens.filter((i) => i.status === 'nao_encontrado');
+  const onde = ondeVai(l.tipo === 'reposicao' ? l.clientes?.cliente_maquinas || [] : []);
 
   async function marcar(item: Item, status: StatusItem, extra: Partial<ListaItem> = {}) {
     const patch = { status, observacao: status === 'pendente' ? null : item.observacao, quantidade_atendida: null, ...extra };
@@ -80,6 +103,11 @@ export default function ListaChecklist() {
                   {i.status === 'ok' && i.quantidade_atendida != null && Number(i.quantidade_atendida) !== Number(i.quantidade) ? ` · entregue ${qtd(i.quantidade_atendida, i.insumos.unidade)}` : ''}
                   {i.observacao ? ` · “${i.observacao}”` : ''}
                 </div>
+                {(onde.get(i.insumo_id) || []).map((o) => (
+                  <div key={o.maquina} className="vai-em">
+                    {o.maquina}: {o.tipo === 'snacks' ? `mola${o.posicoes.length > 1 ? 's' : ''} ${o.posicoes.join(', ')}` : o.posicoes.join(', ')} · cabe {qtd(o.cap, i.insumos.unidade)}
+                  </div>
+                ))}
               </div>
               {i.status !== 'pendente' && <Badge size="sm" variant={i.status === 'ok' ? 'success' : 'error'} label={i.status === 'ok' ? 'OK' : 'Não encontrado'} />}
             </div>

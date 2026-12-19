@@ -90,6 +90,15 @@ function useNotificacoesAdmin(ativo: boolean) {
   };
 }
 
+/** Força buscar a versão mais nova do app e recarrega. */
+async function atualizarApp() {
+  try {
+    const regs = await navigator.serviceWorker?.getRegistrations?.() ?? [];
+    await Promise.all(regs.map((r) => r.update().catch(() => undefined)));
+    if ('caches' in window) { const k = await caches.keys(); await Promise.all(k.map((c) => caches.delete(c))); }
+  } finally { location.reload(); }
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const { profile, sair } = useAuth();
   const navigate = useNavigate();
@@ -139,7 +148,7 @@ export function Layout({ children }: { children: ReactNode }) {
           notifications={notifications}
           onClearNotifications={limpar}
           user={{ name: profile?.nome || profile?.email || '', company: papel === 'admin' ? 'Administrador' : papel === 'repositor' ? 'Colaborador' : 'Cliente' }}
-          profileMenuItems={extras.map((n) => ({ label: n.label, onClick: () => navigate(n.href) }))}
+          profileMenuItems={[...extras.map((n) => ({ label: n.label, onClick: () => navigate(n.href) })), { label: `Atualizar app (versão ${__VERSAO__})`, onClick: atualizarApp }]}
           onLogout={sair}
           logoutLabel="Sair"
           bordered
