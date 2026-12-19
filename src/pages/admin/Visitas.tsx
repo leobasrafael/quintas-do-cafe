@@ -4,7 +4,7 @@ import { Filtros, Linha, Lista } from '../../components/Lista';
 import { Page } from '../../components/Page';
 import { check, supabase } from '../../lib/supabase';
 import { useData } from '../../lib/useData';
-import { dataHora, duracao } from '../../lib/format';
+import { quando, duracao } from '../../lib/format';
 import { linkMapa } from '../../lib/geo';
 
 export default function VisitasAdmin() {
@@ -31,9 +31,9 @@ export default function VisitasAdmin() {
           <Linha key={v.id} titulo={v.clientes?.nome}
             detalhe={<>
               {v.profiles?.nome} · {v.listas?.titulo || 'Visita avulsa'}<br />
-              Entrada {dataHora(v.checkin_em)}
+              Entrada {quando(v.checkin_em)}
               {v.checkin_lat != null ? <> · <a className="link" href={linkMapa(v.checkin_lat, v.checkin_lng)} target="_blank" rel="noreferrer">{v.checkin_distancia_m != null ? `${v.checkin_distancia_m} m do cliente` : 'ver no mapa'}</a></> : ' · sem GPS'}
-              {v.checkout_em && <><br />Saída {dataHora(v.checkout_em)} · {duracao(v.checkin_em, v.checkout_em)} no cliente</>}
+              {v.checkout_em && <><br />Saída {quando(v.checkout_em)} · {duracao(v.checkin_em, v.checkout_em)} no cliente</>}
             </>}
             etiquetas={<>
               {!v.checkout_em && <Badge size="sm" variant="scheme-color" label="No cliente agora" />}

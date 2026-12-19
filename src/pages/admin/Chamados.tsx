@@ -11,7 +11,7 @@ import { check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
 import { carregaCadastros } from '../../lib/cadastros';
 import { useNovo } from '../../lib/useNovo';
-import { dataHora, num, numStr, qtd, STATUS_CHAMADO } from '../../lib/format';
+import { quando, num, numStr, qtd, STATUS_CHAMADO } from '../../lib/format';
 import type { Chamado, ChamadoItem, StatusChamado } from '../../lib/types';
 
 type Linha = Chamado & { clientes: { nome: string } | null; profiles: { nome: string } | null; chamado_itens: ChamadoItem[] };
@@ -62,7 +62,7 @@ export default function ChamadosAdmin() {
       <Lista loading={loading} count={linhas.length} vazio="Nenhum chamado aqui.">
         {linhas.map((c) => (
           <LinhaLista key={c.id} titulo={c.clientes?.nome}
-            detalhe={<>{dataHora(c.created_at)}{(c as any).profiles?.nome ? ` · ${(c as any).profiles.nome}` : ''}<br />
+            detalhe={<>{quando(c.created_at)}{(c as any).profiles?.nome ? ` · ${(c as any).profiles.nome}` : ''}<br />
               {c.chamado_itens.map((i: ChamadoItem) => { const ins = insumo(i.insumo_id); return `${ins?.nome ?? i.descricao ?? 'Item'}${i.quantidade ? ' (' + qtd(i.quantidade, ins?.unidade) + ')' : ''}`; }).join(', ') || c.descricao || 'Sem detalhes'}</>}
             etiquetas={<Badge size="sm" variant={STATUS_CHAMADO[c.status as StatusChamado].variant} label={STATUS_CHAMADO[c.status as StatusChamado].label} />}
             onClick={() => setSel(c)} />
@@ -96,7 +96,7 @@ function DetalheChamado({ c, cad, onClose, onSalvar, onCriarLista }: {
       onSecondary={() => onSalvar({ repositor_id: repositor, resposta: resposta || null, ...(c.status === 'aberto' ? { status: 'em_atendimento' as const } : {}) })}
       tertiaryLabel="Criar lista de reposição" onTertiary={onCriarLista}>
       <div className="stack">
-        <Text as="p" variant="bodySm">Aberto em {dataHora(c.created_at)}</Text>
+        <Text as="p" variant="bodySm">Aberto em {quando(c.created_at)}</Text>
         {c.descricao && <Text as="p" variant="bodyMd">{c.descricao}</Text>}
         <div>
           {c.chamado_itens.map((i) => (

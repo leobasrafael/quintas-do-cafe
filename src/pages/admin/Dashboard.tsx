@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, IconButton } from '@simple-ds/react';
-import { Linha, Lista } from '../../components/Lista';
+import { AcaoLinha, Linha, Lista } from '../../components/Lista';
 import { ClipboardTaskListLtrRegular } from '@fluentui/react-icons';
 import { Loading, Page } from '../../components/Page';
 import { check, supabase } from '../../lib/supabase';
 import { debounce, useData } from '../../lib/useData';
-import { dataHora, duracao, pct, qtd, STATUS_CHAMADO } from '../../lib/format';
+import { quando, duracao, pct, qtd, STATUS_CHAMADO } from '../../lib/format';
 import type { Insumo } from '../../lib/types';
 
 export default function Dashboard() {
@@ -67,14 +67,14 @@ export default function Dashboard() {
             detalhe={`${c.insumo.nome}: ${qtd(c.estoque_estimado, c.insumo.unidade)} de ${qtd(c.capacidade, c.insumo.unidade)}${c.dias_restantes != null ? ` · ~${Math.floor(c.dias_restantes)} dia(s)` : ''}`}
             valor={<Badge size="sm" variant={c.alerta ? 'error' : 'alert'} label={pct(c.percentual)} />}
             onClick={() => nav(`/clientes/${c.cliente_id}`)}
-            acoes={<IconButton icon={<ClipboardTaskListLtrRegular />} aria-label="Montar reposição" variant="neutral" onClick={() => nav(`/listas?novo=1&cliente=${c.cliente_id}`)} />} />
+            acoes={<AcaoLinha icone={<ClipboardTaskListLtrRegular />} label="Montar reposição" onClick={() => nav(`/listas?novo=1&cliente=${c.cliente_id}`)} />} />
         ))}
       </Lista>
 
       <div className="secao-titulo"><h2>Chamados</h2><Button variant="link" label="Ver todos" onClick={() => nav('/chamados')} /></div>
       <Lista count={data.chamados.length} vazio="Nenhum chamado em aberto.">
         {data.chamados.slice(0, 6).map((c) => (
-          <Linha key={c.id} titulo={c.clientes?.nome} detalhe={`${dataHora(c.created_at)}${c.descricao ? ` · ${c.descricao}` : ''}`}
+          <Linha key={c.id} titulo={c.clientes?.nome} detalhe={`${quando(c.created_at)}${c.descricao ? ` · ${c.descricao}` : ''}`}
             etiquetas={<Badge size="sm" variant={STATUS_CHAMADO[c.status as keyof typeof STATUS_CHAMADO].variant} label={STATUS_CHAMADO[c.status as keyof typeof STATUS_CHAMADO].label} />}
             onClick={() => nav('/chamados')} />
         ))}
@@ -94,7 +94,7 @@ export default function Dashboard() {
         <Lista count={data.faltas.length}>
           {data.faltas.map((f) => (
             <Linha key={f.id} titulo={f.insumos?.nome}
-              detalhe={`${f.listas?.titulo ?? ''}${f.listas?.profiles?.nome ? ` · ${f.listas.profiles.nome}` : ''} · ${dataHora(f.atualizado_em)}${f.observacao ? ` · “${f.observacao}”` : ''}`}
+              detalhe={`${f.listas?.titulo ?? ''}${f.listas?.profiles?.nome ? ` · ${f.listas.profiles.nome}` : ''} · ${quando(f.atualizado_em)}${f.observacao ? ` · “${f.observacao}”` : ''}`}
               onClick={() => nav(`/listas/${f.lista_id}`)} />
           ))}
         </Lista>

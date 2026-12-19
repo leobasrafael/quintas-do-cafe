@@ -126,7 +126,7 @@ export default function ListaChecklist() {
         ))}
 
         {editavel && (
-          <div className="sticky-bottom">
+          <div className="concluir-final">
             <Button label={feitos < itens.length ? `Concluir lista (${itens.length - feitos} pendente${itens.length - feitos > 1 ? 's' : ''})` : 'Concluir lista'}
               width="fill" size="lg" onClick={() => setConcluir(true)} />
           </div>

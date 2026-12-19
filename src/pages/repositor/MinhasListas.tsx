@@ -1,3 +1,4 @@
+import { Abas } from '../../components/Lista';
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Badge, Card, Pill, Text } from '@simple-ds/react';
@@ -65,10 +66,10 @@ export default function MinhasListas() {
             actionLabel="Abrir" onAction={() => nav(visita.lista_id ? `/lista/${visita.lista_id}` : '/checkin')} />
         </div>
       )}
-      <div className="chips" style={{ marginBottom: 16 }}>
-        <Pill label={`Reposição nos clientes (${nAbertas('reposicao')})`} active={tipo === 'reposicao'} onClick={() => { params.set('tipo', 'reposicao'); setParams(params, { replace: true }); }} />
-        <Pill label={`Compras (${nAbertas('compra')})`} active={tipo === 'compra'} onClick={() => { params.set('tipo', 'compra'); setParams(params, { replace: true }); }} />
-      </div>
+      <Abas valor={tipo} onChange={(t) => { params.set('tipo', t); setParams(params, { replace: true }); }} abas={[
+        { valor: 'reposicao', label: 'Reposição', contador: nAbertas('reposicao') },
+        { valor: 'compra', label: 'Compras', contador: nAbertas('compra') },
+      ]} />
       {loading && !data ? <Loading /> : !abertas.length ? <Empty>{tipo === 'compra' ? 'Nenhuma compra pendente.' : 'Nenhuma reposição pendente. Bom trabalho!'}</Empty> : <div className="cards">{abertas.map(card)}</div>}
       {concluidas.length > 0 && (
         <div style={{ marginTop: 32 }} className="stack">

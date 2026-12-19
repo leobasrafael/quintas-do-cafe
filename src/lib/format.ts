@@ -14,6 +14,18 @@ export const qtd = (n: number | null | undefined, unidade?: string) =>
 export const dataHora = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 
+/** "hoje às 14:05", "ontem às 09:10" ou "12/12 às 08:00": mais fácil de ler que a data completa. */
+export const quando = (s: string | null | undefined) => {
+  if (!s) return '—';
+  const d = new Date(s), hoje = new Date();
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((dia(hoje) - dia(d)) / 864e5);
+  if (diff === 0) return `hoje às ${hora}`;
+  if (diff === 1) return `ontem às ${hora}`;
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: d.getFullYear() === hoje.getFullYear() ? undefined : '2-digit' })} às ${hora}`;
+};
+
 export const data = (s: string | null | undefined) =>
   s ? new Date(s.length === 10 ? s + 'T12:00:00' : s).toLocaleDateString('pt-BR') : '—';
 

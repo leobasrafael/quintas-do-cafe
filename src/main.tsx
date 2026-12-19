@@ -22,7 +22,9 @@ if (!DEMO) {
     },
   });
 }
-const Router = DEMO ? MemoryRouter : BrowserRouter;
+// Na demonstração, '#admin:/estoque' abre direto numa tela
+const rotaDemo = location.hash.split(':')[1] || '/';
+const Router = DEMO ? (p: { children: React.ReactNode }) => <MemoryRouter initialEntries={[rotaDemo]}>{p.children}</MemoryRouter> : BrowserRouter;
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

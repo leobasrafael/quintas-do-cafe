@@ -228,6 +228,6 @@ export function criaDemo(perfil: PerfilDemo) {
 }
 
 export const perfilDemo = (): PerfilDemo => {
-  const h = location.hash.replace('#', '');
+  const h = location.hash.replace('#', '').split(':')[0];
   return h === 'colaborador' || h === 'cliente' ? h : 'admin';
 };

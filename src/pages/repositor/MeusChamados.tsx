@@ -3,7 +3,7 @@ import { Empty, Loading, Page } from '../../components/Page';
 import { check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
 import { useAuth } from '../../lib/auth';
-import { dataHora, qtd, STATUS_CHAMADO } from '../../lib/format';
+import { quando, qtd, STATUS_CHAMADO } from '../../lib/format';
 
 export default function MeusChamados() {
   const { profile } = useAuth();
@@ -17,7 +17,7 @@ export default function MeusChamados() {
         <div className="cards">
           {data.map((c) => (
             <Card key={c.id} bordered>
-              <Card.Header title={c.clientes?.nome} subtitle={dataHora(c.created_at)}
+              <Card.Header title={c.clientes?.nome} subtitle={quando(c.created_at)}
                 right={<Badge size="sm" variant={STATUS_CHAMADO[c.status as keyof typeof STATUS_CHAMADO].variant} label={STATUS_CHAMADO[c.status as keyof typeof STATUS_CHAMADO].label} />} />
               <Card.Body>
                 <div className="stack-sm">

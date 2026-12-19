@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge, Button, IconButton, Input, Modal, Pill, Select, Text } from '@simple-ds/react';
-import { Filtros, Linha, Lista } from '../../components/Lista';
-import { ArrowSwapRegular, ClipboardTaskListLtrRegular, EditRegular, HistoryRegular, PersonArrowRightRegular } from '@fluentui/react-icons';
+import { Abas, AcaoLinha, Filtros, Linha, Lista } from '../../components/Lista';
+import { AddRegular, ArrowSwapRegular, ClipboardTaskListLtrRegular, EditRegular, HistoryRegular, PersonArrowRightRegular } from '@fluentui/react-icons';
 import { Painel } from '../../components/Painel';
 import { Page } from '../../components/Page';
 import { check, supabase } from '../../lib/supabase';
@@ -39,11 +39,11 @@ export default function Estoque() {
 
   return (
     <Page title="Estoque" subtitle="Saldo no depósito, com cada colaborador e nos clientes">
-      <div className="chips" style={{ marginBottom: 16 }}>
-        <Pill label="Depósito" active={aba === 'central'} onClick={() => setAba('central')} />
-        <Pill label="Por colaborador" active={aba === 'colaboradores'} onClick={() => setAba('colaboradores')} />
-        <Pill label={alertas ? `Nos clientes (${alertas} alerta${alertas > 1 ? 's' : ''})` : 'Nos clientes'} active={aba === 'clientes'} onClick={() => setAba('clientes')} />
-      </div>
+      <Abas valor={aba} onChange={setAba} abas={[
+        { valor: 'central', label: 'Depósito' },
+        { valor: 'colaboradores', label: 'Colaboradores' },
+        { valor: 'clientes', label: 'Clientes', contador: alertas, alerta: true },
+      ]} />
       {aba === 'central' && <Central data={data} loading={loading} reload={reload} />}
       {aba === 'colaboradores' && <PorColaborador data={data} loading={loading} reload={reload} />}
       {aba === 'clientes' && <NosClientes data={data} loading={loading} reload={reload} />}
@@ -85,8 +85,9 @@ function Central({ data, loading, reload }: AbaProps) {
               valor={qtd(r.estoque_atual, r.unidade)} valorDetalhe="no depósito" valorAlerta={baixo}
               onClick={() => setMov(r)}
               acoes={<>
-                <IconButton icon={<PersonArrowRightRegular />} aria-label="Entregar a colaborador" variant="neutral" onClick={() => setTransf({ insumo: r.id })} />
-                <IconButton icon={<HistoryRegular />} aria-label="Histórico" variant="neutral" onClick={() => setHist(r)} />
+                <AcaoLinha icone={<AddRegular />} label="Entrada ou saída" onClick={() => setMov(r)} />
+                <AcaoLinha icone={<PersonArrowRightRegular />} label="Entregar a colaborador" onClick={() => setTransf({ insumo: r.id })} />
+                <AcaoLinha icone={<HistoryRegular />} label="Histórico" onClick={() => setHist(r)} />
               </>} />
           );
         })}
@@ -235,7 +236,6 @@ function PorColaborador({ data, loading, reload }: AbaProps) {
 }
 
 /* ── Nos clientes ───────────────────────────────────────── */
-const ORIGEM: Record<string, string> = { informado: 'informado', doses: 'por doses', historico: 'pelo histórico' };
 
 function NosClientes({ data, loading, reload }: AbaProps) {
   const nav = useNavigate();
@@ -267,13 +267,12 @@ function NosClientes({ data, loading, reload }: AbaProps) {
         {linhas.map((r) => (
           <Linha key={r.key} titulo={<>{r.cliente} <span className="muted" style={{ fontWeight: 400 }}>· {r.insumo.nome}</span></>}
             detalhe={<>{qtd(r.estoque_estimado, r.insumo.unidade)}{r.capacidade ? ` de ${qtd(r.capacidade, r.insumo.unidade)}` : ' (sem capacidade)'}
-              {r.consumo_dia ? ` · ${qtd(Math.round(r.consumo_dia * 1000) / 1000, r.insumo.unidade)}/dia ${ORIGEM[r.consumo_origem ?? ''] ?? ''}` : ''}
-              {r.dias_restantes != null ? ` · dura ~${numStr(Number(r.dias_restantes))} dias` : ''}</>}
+              {r.dias_restantes != null ? ` · acaba em ~${numStr(Number(r.dias_restantes))} dia(s)` : ''}</>}
             extra={<div style={{ maxWidth: 260, marginTop: 4 }}><Nivel c={r} /></div>}
             onClick={() => nav(`/clientes/${r.cliente_id}`)}
             acoes={<>
-              <IconButton icon={<ClipboardTaskListLtrRegular />} aria-label="Montar lista de reposição" variant="neutral" onClick={() => nav(`/listas?novo=1&cliente=${r.cliente_id}`)} />
-              <IconButton icon={<EditRegular />} aria-label="Contagem e consumo" variant="neutral" onClick={() => setCfg(r)} />
+              <AcaoLinha icone={<ClipboardTaskListLtrRegular />} label="Montar reposição" onClick={() => nav(`/listas?novo=1&cliente=${r.cliente_id}`)} />
+              <AcaoLinha icone={<EditRegular />} label="Contagem e consumo" onClick={() => setCfg(r)} />
             </>} />
         ))}
       </Lista>

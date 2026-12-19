@@ -98,18 +98,18 @@ export function GradeMolas({ slots, insumos, visual, selecionada, onClickMola, e
           const total = totalColunas(slots, b);
           return (
             <div className="bandeja" key={b}>
-              <div className="bandeja-rotulo" style={{ background: corBandeja(b) }}>
-                <span>Bandeja {b}</span>
-                <small>{daBandeja.length} mola{daBandeja.length === 1 ? '' : 's'}</small>
+              <div className="bandeja-topo" style={{ borderColor: corBandeja(b) }}>
+                <span className="bandeja-nome" style={{ background: corBandeja(b) }}>Bandeja {b}</span>
+                <small className="muted">{daBandeja.length} mola{daBandeja.length === 1 ? '' : 's'} · {total} número{total === 1 ? '' : 's'}</small>
                 {editarBandejas && (
                   <div className="bandeja-acoes">
-                    <button type="button" aria-label={`Tirar um número da bandeja ${b}`} onClick={() => editarBandejas.onRemove(b)}>−</button>
-                    <button type="button" aria-label={`Pôr mais um número na bandeja ${b}`} onClick={() => editarBandejas.onAdd(b)}>+</button>
-                    <button type="button" aria-label={`Excluir bandeja ${b}`} onClick={() => editarBandejas.onExcluir(b)}>×</button>
+                    <button type="button" aria-label={`Tirar um número da bandeja ${b}`} onClick={() => editarBandejas.onRemove(b)}>− número</button>
+                    <button type="button" aria-label={`Pôr mais um número na bandeja ${b}`} onClick={() => editarBandejas.onAdd(b)}>+ número</button>
+                    <button type="button" className="perigo" aria-label={`Excluir bandeja ${b}`} onClick={() => editarBandejas.onExcluir(b)}>Excluir</button>
                   </div>
                 )}
               </div>
-              <div className="molas" style={{ gridTemplateColumns: `repeat(${Math.max(total, 1)}, minmax(56px, 1fr))` }}>
+              <div className="molas-rolagem"><div className="molas" style={{ gridTemplateColumns: `repeat(${Math.max(total, 1)}, minmax(64px, 1fr))` }}>
                 {daBandeja.map((s) => {
                   const v = visual?.[s.key];
                   const prod = nomeDe(v ? v.insumo_id ?? s.insumo_id : s.insumo_id);
@@ -125,7 +125,7 @@ export function GradeMolas({ slots, insumos, visual, selecionada, onClickMola, e
                     </button>
                   );
                 })}
-              </div>
+              </div></div>
             </div>
           );
         })}
@@ -134,6 +134,7 @@ export function GradeMolas({ slots, insumos, visual, selecionada, onClickMola, e
         <span><i style={{ background: '#7a7a7a' }} /> Número digitado no display</span>
         <span><b>7</b> Capacidade da mola (itens)</span>
         <span><i style={{ background: '#fff4b8', border: '1px solid #e0c200' }} /> Mola com defeito</span>
+        <span className="so-celular">↔ Arraste a bandeja para o lado para ver todas as molas</span>
       </div>
     </div>
   );

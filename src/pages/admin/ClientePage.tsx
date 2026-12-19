@@ -9,7 +9,7 @@ import { ConfigCliente, Nivel } from './Estoque';
 import { EditarClientePainel } from './Usuarios';
 import { check, supabase } from '../../lib/supabase';
 import { useData } from '../../lib/useData';
-import { data as fmtData, dataHora, duracao, numStr, qtd, STATUS_CHAMADO, STATUS_LISTA } from '../../lib/format';
+import { data as fmtData, quando, duracao, numStr, qtd, STATUS_CHAMADO, STATUS_LISTA } from '../../lib/format';
 import { linkMapa } from '../../lib/geo';
 import type { Cliente, ClienteEstoque, Insumo, StatusChamado, StatusLista } from '../../lib/types';
 
@@ -87,7 +87,7 @@ export default function ClientePage() {
       <div className="secao-titulo"><h2>Chamados</h2><Button variant="link" label="Ver todos" onClick={() => nav('/chamados')} /></div>
       <Lista count={data.chamados.length} vazio="Nenhum chamado deste cliente.">
         {data.chamados.map((ch) => (
-          <Linha key={ch.id} titulo={ch.descricao || 'Chamado'} detalhe={dataHora(ch.created_at)}
+          <Linha key={ch.id} titulo={ch.descricao || 'Chamado'} detalhe={quando(ch.created_at)}
             etiquetas={<Badge size="sm" variant={STATUS_CHAMADO[ch.status as StatusChamado].variant} label={STATUS_CHAMADO[ch.status as StatusChamado].label} />}
             onClick={() => nav('/chamados')} />
         ))}
@@ -97,7 +97,7 @@ export default function ClientePage() {
       <Lista count={data.visitas.length} vazio="Nenhuma visita registrada.">
         {data.visitas.map((v) => (
           <Linha key={v.id} titulo={v.profiles?.nome ?? 'Colaborador'}
-            detalhe={`${dataHora(v.checkin_em)}${v.checkout_em ? ` · ${duracao(v.checkin_em, v.checkout_em)} no cliente` : ''}`}
+            detalhe={`${quando(v.checkin_em)}${v.checkout_em ? ` · ${duracao(v.checkin_em, v.checkout_em)} no cliente` : ''}`}
             etiquetas={!v.checkout_em ? <Badge size="sm" variant="scheme-color" label="No cliente agora" /> : v.checkin_no_local === false ? <Badge size="sm" variant="alert" label="Fora do raio" /> : undefined} />
         ))}
       </Lista>

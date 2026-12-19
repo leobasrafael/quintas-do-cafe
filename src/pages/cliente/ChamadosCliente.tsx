@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Card, Input, Text } from '@simple-ds/react';
+import { Badge, Button, Input, Text } from '@simple-ds/react';
 import { Painel } from '../../components/Painel';
 import { AlertUrgentRegular } from '@fluentui/react-icons';
 import { Empty, Loading, Page } from '../../components/Page';
@@ -8,7 +8,7 @@ import { check, supabase } from '../../lib/supabase';
 import { acao, useData } from '../../lib/useData';
 import { useAuth } from '../../lib/auth';
 import { useNovo } from '../../lib/useNovo';
-import { dataHora, num, numStr, qtd, STATUS_CHAMADO } from '../../lib/format';
+import { num, numStr, qtd, quando, STATUS_CHAMADO } from '../../lib/format';
 import type { Insumo } from '../../lib/types';
 
 export default function ChamadosCliente() {
@@ -50,28 +50,29 @@ export default function ChamadosCliente() {
 
   const sugestoes = (data?.padrao || []).filter((p) => !itens.some((i) => i.insumo_id === p.insumo_id));
 
+  const ativos = (data?.chamados || []).filter((c) => c.status === 'aberto' || c.status === 'em_atendimento');
+  const anteriores = (data?.chamados || []).filter((c) => c.status === 'resolvido' || c.status === 'cancelado');
+
   return (
-    <Page title="Chamados de emergência" subtitle={data?.cliente}
-      actions={<Button label="Abrir chamado" iconLeft={<AlertUrgentRegular />} size="lg" onClick={abrir} />}>
-      {loading && !data ? <Loading /> : !data?.chamados.length ? (
-        <Empty>Está faltando algum produto? Toque em “Abrir chamado” e avisaremos a equipe na hora.</Empty>
-      ) : (
-        <div className="cards">
-          {data.chamados.map((c) => (
-            <Card key={c.id} bordered>
-              <Card.Header title={dataHora(c.created_at)}
-                right={<Badge size="sm" variant={STATUS_CHAMADO[c.status as keyof typeof STATUS_CHAMADO].variant} label={STATUS_CHAMADO[c.status as keyof typeof STATUS_CHAMADO].label} />} />
-              <Card.Body>
-                <div className="stack-sm">
-                  {c.descricao && <Text as="p" variant="bodyMd">{c.descricao}</Text>}
-                  {c.chamado_itens.map((i: any) => <div key={i.id} className="small">• {i.insumos?.nome ?? i.descricao} {i.quantidade ? `(${qtd(i.quantidade, i.insumos?.unidade)})` : ''}</div>)}
-                  {c.resposta && <Alert variant="info" size="md" message={`Resposta: ${c.resposta}`} />}
-                </div>
-              </Card.Body>
-              {c.status === 'aberto' && <Card.Footer><Button variant="link" label="Cancelar chamado" onClick={() => cancelar(c.id)} /></Card.Footer>}
-            </Card>
-          ))}
+    <Page title={data?.cliente ? `Olá, ${data.cliente}` : 'Chamados'} subtitle="Acompanhe seus pedidos de emergência">
+      <div className="cli-hero">
+        <div className="cli-hero-icone"><AlertUrgentRegular /></div>
+        <div className="grow">
+          <b>Faltou algum produto na máquina?</b>
+          <p>Abra um chamado e a equipe é avisada na hora.</p>
         </div>
+        <Button label="Abrir chamado" size="lg" onClick={abrir} />
+      </div>
+
+      {loading && !data ? <Loading /> : !data?.chamados.length ? (
+        <Empty>Você ainda não abriu nenhum chamado.</Empty>
+      ) : (
+        <>
+          {ativos.length > 0 && <div className="secao-titulo"><h2>Em andamento</h2></div>}
+          <div className="stack">{ativos.map((c) => <CartaoChamado key={c.id} c={c} onCancelar={() => cancelar(c.id)} />)}</div>
+          {anteriores.length > 0 && <div className="secao-titulo"><h2>Anteriores</h2></div>}
+          <div className="stack">{anteriores.map((c) => <CartaoChamado key={c.id} c={c} />)}</div>
+        </>
       )}
 
       {novo && data && (
@@ -95,5 +96,40 @@ export default function ChamadosCliente() {
         </Painel>
       )}
     </Page>
+  );
+}
+
+const PASSOS = [
+  { status: 'aberto', label: 'Recebido' },
+  { status: 'em_atendimento', label: 'A caminho' },
+  { status: 'resolvido', label: 'Resolvido' },
+];
+
+function CartaoChamado({ c, onCancelar }: { c: any; onCancelar?: () => void }) {
+  const st = STATUS_CHAMADO[c.status as keyof typeof STATUS_CHAMADO];
+  const passo = PASSOS.findIndex((p) => p.status === c.status);
+  const itens: any[] = c.chamado_itens || [];
+  const titulo = c.descricao || (itens.length ? `Faltando ${itens.length} produto${itens.length > 1 ? 's' : ''}` : 'Chamado');
+  return (
+    <div className={`chamado-cli${c.status === 'cancelado' ? ' cancelado' : ''}`}>
+      <div className="row-between">
+        <span className="muted small">Aberto {quando(c.created_at)}</span>
+        <Badge size="sm" variant={st.variant} label={st.label} />
+      </div>
+      <div className="chamado-cli-titulo">{titulo}</div>
+      {itens.length > 0 && (
+        <div className="chamado-cli-itens">
+          {itens.map((i) => <span key={i.id}>{i.insumos?.nome ?? i.descricao}{i.quantidade ? ` · ${qtd(i.quantidade, i.insumos?.unidade)}` : ''}</span>)}
+        </div>
+      )}
+      {c.status !== 'cancelado' && (
+        <ol className="passos" aria-label="Andamento">
+          {PASSOS.map((p, k) => <li key={p.status} className={k <= passo ? 'feito' : ''} aria-current={k === passo ? 'step' : undefined}><i />{p.label}</li>)}
+        </ol>
+      )}
+      {c.resposta && <div className="resposta-equipe"><b>Equipe Quintas</b>{c.resposta}</div>}
+      {c.status === 'resolvido' && c.resolvido_em && <span className="muted small">Resolvido {quando(c.resolvido_em)}</span>}
+      {onCancelar && c.status === 'aberto' && <div><Button variant="link" label="Cancelar chamado" onClick={onCancelar} /></div>}
+    </div>
   );
 }

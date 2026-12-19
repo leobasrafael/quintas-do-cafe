@@ -9,6 +9,7 @@ import { LogoMark } from './Logo';
 import {
   AddRegular, AlertUrgentFilled, AlertUrgentRegular, BoxFilled, BoxRegular, ClipboardTaskListLtrFilled, ClipboardTaskListLtrRegular,
   HistoryFilled, HistoryRegular, HomeFilled, HomeRegular, LocationFilled, LocationRegular, PersonAddRegular,
+  GridRegular, GridFilled, PeopleRegular, BeakerRegular, ArchiveRegular, VehicleTruckProfileRegular,
 } from '@fluentui/react-icons';
 
 const NAV = {
@@ -17,7 +18,7 @@ const NAV = {
     { label: 'Estoque', href: '/estoque' },
     { label: 'Listas', href: '/listas' },
     { label: 'Chamados', href: '/chamados' },
-    { label: 'Usuários e clientes', href: '/usuarios' },
+    { label: 'Clientes e usuários', href: '/usuarios' },
     { label: 'Insumos', href: '/insumos' },
     { label: 'Máquinas', href: '/maquinas' },
     { label: 'Visitas', href: '/visitas' },
@@ -108,6 +109,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const nav = NAV[papel];
   const { notifications, limpar } = useNotificacoesAdmin(papel === 'admin');
   const [quick, setQuick] = useState(false);
+  const [mais, setMais] = useState(false);
 
   // Navegação sem recarregar a página nos links do Header
   useEffect(() => {
@@ -125,13 +127,15 @@ export function Layout({ children }: { children: ReactNode }) {
     return () => el.removeEventListener('click', onClick);
   }, [navigate]);
 
-  useEffect(() => { setQuick(false); }, [pathname]);
+  useEffect(() => { setQuick(false); setMais(false); }, [pathname]);
 
   const ativoHref = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
   const ativo = [...nav].sort((a, b) => b.href.length - a.href.length).find((n) => ativoHref(n.href))?.label;
   const barra = BARRA[papel];
   const extras = nav.filter((n) => !barra.some((b) => b.href === n.href));
   const acoes = ACOES[papel];
+  const secoesMais = MAIS[papel];
+  const maisAtivo = secoesMais.some((m) => ativoHref(m.href));
 
   return (
     <>
@@ -158,7 +162,16 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {(
         <>
-          {quick && <div className="quick-overlay" onClick={() => setQuick(false)} />}
+          {(quick || mais) && <div className="quick-overlay" onClick={() => { setQuick(false); setMais(false); }} />}
+          <div className={`quick-menu mais-menu${mais ? ' open' : ''}`} role="menu" aria-hidden={!mais}>
+            <div className="mais-titulo">Outras telas</div>
+            {secoesMais.map((a) => (
+              <button key={a.href} className={`quick-menu-item${ativoHref(a.href) ? ' ativo' : ''}`} role="menuitem" tabIndex={mais ? 0 : -1} onClick={() => { setMais(false); navigate(a.href); }}>
+                <span className="quick-menu-icon">{a.icon}</span>
+                <span className="mais-texto"><b>{a.label}</b><small>{a.desc}</small></span>
+              </button>
+            ))}
+          </div>
           <div className={`quick-menu${quick ? ' open' : ''}`} role="menu" aria-hidden={!quick}>
             {acoes.map((a) => (
               <button key={a.label} className="quick-menu-item" role="menuitem" tabIndex={quick ? 0 : -1} onClick={() => { setQuick(false); navigate(a.href); }}>
@@ -173,10 +186,13 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
             <div className="bottom-nav-middle">
               {barra.slice(1).map((b) => <ItemBarra key={b.href} item={b} ativo={ativoHref(b.href)} onClick={() => navigate(b.href)} />)}
+              {secoesMais.length > 0 && (
+                <ItemBarra item={{ label: 'Mais', href: '#mais', icon: <GridRegular />, iconAtivo: <GridFilled /> }} ativo={maisAtivo || mais} onClick={() => { setQuick(false); setMais((m) => !m); }} />
+              )}
             </div>
             {acoes.length > 0 && (
               <div className="bottom-nav-add-slot">
-                <button className={`bottom-nav-add${quick ? ' open' : ''}`} aria-label="Novo" aria-expanded={quick} onClick={() => setQuick((q) => !q)}>
+                <button className={`bottom-nav-add${quick ? ' open' : ''}`} aria-label="Novo" aria-expanded={quick} onClick={() => { setMais(false); setQuick((q) => !q); }}>
                   <AddRegular />
                 </button>
               </div>
@@ -210,6 +226,7 @@ const BARRA: Record<'admin' | 'repositor' | 'cliente', ItemNav[]> = {
   repositor: [
     { label: 'Listas', href: '/', icon: <ClipboardTaskListLtrRegular />, iconAtivo: <ClipboardTaskListLtrFilled /> },
     { label: 'Check-in', href: '/checkin', icon: <LocationRegular />, iconAtivo: <LocationFilled /> },
+    { label: 'Meu estoque', href: '/meu-estoque', icon: <BoxRegular />, iconAtivo: <BoxFilled /> },
     { label: 'Chamados', href: '/meus-chamados', icon: <AlertUrgentRegular />, iconAtivo: <AlertUrgentFilled /> },
     { label: 'Visitas', href: '/minhas-visitas', icon: <HistoryRegular />, iconAtivo: <HistoryFilled /> },
   ],
@@ -227,10 +244,19 @@ const ACOES: Record<'admin' | 'repositor' | 'cliente', { label: string; href: st
     { label: 'Novo modelo de máquina', href: '/maquinas/novo', icon: <BoxRegular /> },
     { label: 'Novo usuário ou cliente', href: '/usuarios?novo=repositor', icon: <PersonAddRegular /> },
   ],
-  repositor: [
-    { label: 'Fazer check-in', href: '/checkin', icon: <LocationRegular /> },
+  // Colaborador e cliente já têm a ação principal na própria tela: sem botão + repetido
+  repositor: [],
+  cliente: [],
+};
+
+/** Telas que não cabem na barra: abrem pelo botão "Mais" (e também pelo menu do avatar). */
+const MAIS: Record<'admin' | 'repositor' | 'cliente', { label: string; desc: string; href: string; icon: ReactNode }[]> = {
+  admin: [
+    { label: 'Clientes e usuários', desc: 'Cadastro, máquinas e estoque de cada cliente', href: '/usuarios', icon: <PeopleRegular /> },
+    { label: 'Insumos', desc: 'Produtos, unidade e consumo por dose', href: '/insumos', icon: <BeakerRegular /> },
+    { label: 'Máquinas', desc: 'Modelos de café e de molas', href: '/maquinas', icon: <ArchiveRegular /> },
+    { label: 'Visitas', desc: 'Check-ins da equipe com localização', href: '/visitas', icon: <VehicleTruckProfileRegular /> },
   ],
-  cliente: [
-    { label: 'Abrir chamado', href: '/?novo=1', icon: <AlertUrgentRegular /> },
-  ],
+  repositor: [],
+  cliente: [],
 };

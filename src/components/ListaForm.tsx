@@ -125,14 +125,12 @@ export function ListaForm({ inicial, insumos, clientes, repositores, padrao, noC
           value={f.repositor_id} onChange={(v) => setF({ ...f, repositor_id: (v as string) || null })} />
         <Input label="Data prevista" type="date" value={f.data_prevista} onChange={(e) => setF({ ...f, data_prevista: e.target.value })} width="fill" />
         <Separator />
-        <div className="row-between">
-          <Text as="h3" variant="titleSm">Itens</Text>
-          <div className="row" style={{ gap: 4 }}>
+        <Text as="h3" variant="titleSm">Itens</Text>
+        <div className="atalhos">
             {f.tipo === 'reposicao' && f.cliente_id && noCliente.some((c) => c.cliente_id === f.cliente_id && Number(c.sugestao_envio) > 0) &&
-              <Button variant="link" label="Completar até a capacidade" onClick={() => juntaItens(sugestaoCliente(f.cliente_id!))} />}
-            {f.tipo === 'reposicao' && temPadrao && <Button variant="link" label="Usar quantidade padrão" onClick={usarPadrao} />}
-            {f.tipo === 'compra' && <Button variant="link" label="Sugerir o que está abaixo do mínimo" onClick={sugerirCompra} />}
-          </div>
+              <Button variant="pill" label="Completar até encher as máquinas" onClick={() => juntaItens(sugestaoCliente(f.cliente_id!))} />}
+            {f.tipo === 'reposicao' && temPadrao && <Button variant="pill" label="Usar quantidade padrão" onClick={usarPadrao} />}
+            {f.tipo === 'compra' && <Button variant="pill" label="Sugerir o que está abaixo do mínimo" onClick={sugerirCompra} />}
         </div>
         <Text as="p" variant="bodySm">{f.tipo === 'compra' ? 'Escolha cada item e quanto comprar.' : 'Escolha cada item e quanto enviar. Embaixo de cada item aparece quanto o cliente tem e quanto há disponível.'}</Text>
         <ItensEditor itens={f.itens} onChange={(itens) => setF({ ...f, itens })} insumos={insumos} dica={dica} />

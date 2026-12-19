@@ -38,9 +38,14 @@ export function Linha({ titulo, detalhe, etiquetas, valor, valorDetalhe, valorAl
       {onClick ? (
         <button type="button" className="linha-corpo" onClick={onClick}>{conteudo}<ChevronRightRegular className="linha-seta" /></button>
       ) : <div className="linha-corpo">{conteudo}</div>}
-      {acoes && <div className="linha-acoes" onClick={(e) => e.stopPropagation()}>{acoes}</div>}
+      {acoes && <div className="linha-acoes">{acoes}</div>}
     </div>
   );
+}
+
+/** Ação de uma linha: ícone + texto curto, sempre visível embaixo do conteúdo. */
+export function AcaoLinha({ icone, label, onClick }: { icone: ReactNode; label: string; onClick: () => void }) {
+  return <button type="button" className="acao-linha" onClick={(e) => { e.stopPropagation(); onClick(); }}>{icone}<span>{label}</span></button>;
 }
 
 /** Busca + filtros em chips que rolam para o lado. */
@@ -49,6 +54,20 @@ export function Filtros({ busca, onBusca, rotuloBusca = 'Buscar', children }: { 
     <div className="filtros">
       {onBusca && <SearchBar value={busca ?? ''} onChange={onBusca} label={rotuloBusca} size="md" />}
       {children && <div className="chips">{children}</div>}
+    </div>
+  );
+}
+
+/** Abas de largura total, do mesmo tamanho, com contador opcional. Cabem no celular sem cortar. */
+export function Abas<T extends string>({ valor, onChange, abas }: { valor: T; onChange: (v: T) => void; abas: { valor: T; label: string; contador?: number; alerta?: boolean }[] }) {
+  return (
+    <div className="abas" role="tablist">
+      {abas.map((a) => (
+        <button key={a.valor} type="button" role="tab" aria-selected={valor === a.valor} className={`aba${valor === a.valor ? ' ativa' : ''}`} onClick={() => onChange(a.valor)}>
+          <span>{a.label}</span>
+          {!!a.contador && <span className={`aba-contador${a.alerta ? ' alerta' : ''}`}>{a.contador}</span>}
+        </button>
+      ))}
     </div>
   );
 }
